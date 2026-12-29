@@ -1,0 +1,30 @@
+{
+  "policy": { "min_group_size": 5, "max_rows": 100 },
+  "platforms": ["java", "spark"],
+  "datasets": [
+    {
+      "name": "employees",
+      "description": "One row per employee (invented demo data)",
+      "path": "data/employees.csv",
+      "subject": "id",
+      "columns": [
+        { "name": "id", "access": "hidden" },
+        { "name": "name", "access": "hidden" },
+        { "name": "department_id", "access": "key", "description": "Joins to departments.id" },
+        { "name": "city", "access": "public" },
+        { "name": "hire_year", "type": "number", "access": "public" },
+        { "name": "salary", "type": "number", "access": "aggregate", "description": "Yearly salary in EUR" }
+      ]
+    },
+    {
+      "name": "departments",
+      "description": "Lookup table for department names",
+      "path": "data/departments.csv",
+      "columns": [
+        { "name": "id", "access": "key", "unique": true },
+        { "name": "name", "access": "public" },
+        { "name": "budget", "type": "number", "access": "aggregate" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,222 @@
+/*
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy at http://www.apache.org/licenses/LICENSE-2.0
+ */
+package io.github.jakubpatelski.wayangmcp;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.wayang.core.api.Configuration;
+import org.apache.wayang.core.api.WayangContext;
+import org.apache.wayang.core.monitor.Monitor;
+import org.apache.wayang.core.plan.executionplan.ExecutionPlan;
+import org.apache.wayang.java.Java;
+import org.apache.wayang.spark.Spark;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Long-running Wayang process. Reads one JSON request per line on stdin, writes one JSON reply per line on stdout. */
+public class Engine {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    private final Catalog catalog;
+    private final WayangContext wayang;
+
+    Engine(Catalog catalog) {
+        this.catalog = catalog;
+        Configuration conf = new Configuration();
+        conf.setProperty("wayang.core.monitor.enabled", "true"); // lets PlanCapture see the plan that runs
+        conf.setProperty("wayang.core.log.enabled", "false");
+        conf.setProperty("spark.ui.enabled", "false");
+        conf.setProperty("spark.master", "local[*]");
+        this.wayang = new WayangContext(conf);
+        for (String platform : catalog.platforms) {
+            switch (platform) {
+                case "java": this.wayang.register(Java.basicPlugin()); break;
+                case "spark": this.wayang.register(Spark.basicPlugin()); break;
+                default: throw new IllegalStateException("Unsupported platform in catalog: " + platform);
+            }
+        }
+    }
+
+    public static void main(String[] args) throws IOException {
+        // Wayang and Spark print to stdout, which would corrupt the reply stream.
+        PrintStream replies = new PrintStream(System.out, true, StandardCharsets.UTF_8);
+        System.setOut(System.err);
+
+        Engine engine = new Engine(Catalog.load(Paths.get(args[0])));
+        replies.println("{\"ready\":true}");
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+        for (String line; (line = in.readLine()) != null; ) {
+            Map<String, Object> reply;
+            try {
+                reply = engine.handle(JSON.readTree(line));
+            } catch (UserError e) {
+                reply = Map.of("error", e.getMessage());
+            } catch (Throwable t) {
+                // Exception texts can quote data, so they stay in the local log.
+                t.printStackTrace();
+                reply = Map.of("error", "The query failed inside Wayang. Details are in the server log.");
+            }
+            replies.println(JSON.writeValueAsString(reply));
+        }
+        System.exit(0);
+    }
+
+    Map<String, Object> handle(JsonNode request) {
+        switch (request.path("action").asText()) {
+            case "list": return list();
+            case "describe": return describe(request.path("dataset").asText());
+            case "query": return query(new Query(this.catalog, request.path("query")));
+            case "explain": return explain(new Query(this.catalog, request.path("query")));
+            default: throw new UserError("Unknown action.");
+        }
+    }
+
+    private Map<String, Object> list() {
+        List<Object> datasets = new ArrayList<>();
+        for (Catalog.Dataset d : this.catalog.datasets.values()) {
+            datasets.add(ordered("name", d.name, "description", d.description));
+        }
+        return ordered("datasets", datasets);
+    }
+
+    private Map<String, Object> describe(String name) {
+        Catalog.Dataset d = Query.dataset(this.catalog, name);
+        List<Object> columns = new ArrayList<>();
+        for (Catalog.Column c : d.columns.values()) {
+            if (c.access == Catalog.Access.HIDDEN) continue;
+            columns.add(ordered("name", c.name, "type", c.type.name().toLowerCase(),
+                    "access", c.access.name().toLowerCase(), "unique", c.unique, "description", c.description));
+        }
+        return ordered("name", d.name, "description", d.description, "columns", columns,
+                "min_group_size", this.catalog.minGroupSize);
+    }
+
+    private Map<String, Object> explain(Query q) {
+        ExecutionPlan plan = this.wayang.buildInitialExecutionPlan(
+                "mcp-explain", Planner.plan(q, this.catalog.minGroupSize, new ArrayList<>()));
+        return ordered("available_platforms", this.catalog.platforms, "stages", stages(plan.toJsonList()));
+    }
+
+    private Map<String, Object> query(Query q) {
+        int k = this.catalog.minGroupSize;
+        Collection<Group> groups = Collections.synchronizedList(new ArrayList<>());
+        PlanCapture capture = new PlanCapture();
+        long start = System.nanoTime();
+        this.wayang.execute("mcp-query", capture, Planner.plan(q, k, groups));
+        long millis = (System.nanoTime() - start) / 1_000_000;
+
+        boolean suppressed = false;
+        List<List<Object>> rows = new ArrayList<>();
+        for (Group g : groups) {
+            if (g.subjects.size() < k) {
+                suppressed = true;
+                continue;
+            }
+            List<Object> row = new ArrayList<>();
+            Collections.addAll(row, g.key);
+            for (int i = 0; i < q.aggregates.size(); i++) {
+                Query.Aggregate a = q.aggregates.get(i);
+                Group.Cell c = g.cells[i];
+                if (a.ref == null) row.add(g.rows);
+                else if (c.subjects.size() < k) { // enough rows, but too few of them have a value
+                    row.add(null);
+                    suppressed = true;
+                } else row.add(result(a.fn, c));
+            }
+            rows.add(row);
+        }
+
+        List<String> labels = q.labels();
+        if (q.orderBy != null) {
+            int i = labels.indexOf(q.orderBy);
+            Comparator<Object> values = Engine::compare;
+            rows.sort((x, y) -> {
+                if (x.get(i) == null || y.get(i) == null) { // missing values last, either direction
+                    return Boolean.compare(x.get(i) == null, y.get(i) == null);
+                }
+                return q.descending ? values.compare(y.get(i), x.get(i)) : values.compare(x.get(i), y.get(i));
+            });
+        }
+        boolean truncated = rows.size() > q.limit;
+        Set<Object> platforms = new LinkedHashSet<>();
+        capture.stages.forEach(s -> platforms.add(s.get("platform")));
+        return ordered("columns", labels, "rows", truncated ? rows.subList(0, q.limit) : rows,
+                "truncated", truncated, "small_groups_suppressed", suppressed,
+                "platforms_used", platforms, "wayang_ms", millis);
+    }
+
+    private static Object result(String fn, Group.Cell c) {
+        switch (fn) {
+            case "count": return c.n;
+            case "sum": return round(c.sum);
+            case "avg": return round(c.sum / c.n);
+            case "min": return c.min;
+            default: return c.max;
+        }
+    }
+
+    private static double round(double d) {
+        return Math.abs(d) < 1e13 ? Math.round(d * 100) / 100.0 : d;
+    }
+
+    private static int compare(Object x, Object y) {
+        if (x instanceof Number && y instanceof Number) {
+            return Double.compare(((Number) x).doubleValue(), ((Number) y).doubleValue());
+        }
+        return x.toString().compareTo(y.toString());
+    }
+
+    @SuppressWarnings("rawtypes")
+    private static List<Object> stages(List<Map> raw) {
+        List<Object> stages = new ArrayList<>();
+        for (Map stage : raw) {
+            List<Object> operators = new ArrayList<>();
+            for (Object op : (List) stage.get("operators")) {
+                String cls = (String) ((Map) op).get("java_class");
+                operators.add(cls.substring(cls.lastIndexOf('.') + 1));
+            }
+            stages.add(ordered("platform", stage.get("platform"), "operators", operators));
+        }
+        return stages;
+    }
+
+    private static Map<String, Object> ordered(Object... pairs) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        for (int i = 0; i < pairs.length; i += 2) m.put((String) pairs[i], pairs[i + 1]);
+        return m;
+    }
+
+    /** Wayang hands its monitor the plan the optimizer chose; keep it so replies can say what really ran. */
+    @SuppressWarnings("rawtypes")
+    private static class PlanCapture extends Monitor {
+        List<Map> stages = new ArrayList<>();
+
+        @Override
+        public void initialize(Configuration config, String runId, List<Map> plan) {
+            this.stages = plan;
+        }
+
+        @Override
+        public void updateProgress(HashMap<String, Integer> progress) {
+        }
+    }
+}

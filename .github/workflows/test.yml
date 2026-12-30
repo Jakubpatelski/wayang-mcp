@@ -27,6 +27,17 @@ jobs:
           root=$(python -c "import os; print(os.getcwd())")
           export WAYANG_MCP_CLASSPATH="$root/engine/target/classes$sep$root/engine/target/lib/*"
           python tests/test_server.py
+          python tests/test_analysis.py
+          python tests/test_privacy.py
+      - name: Test Parquet and PostgreSQL
+        if: runner.os == 'Linux'  # needs Docker
+        run: |
+          pip install pyarrow "psycopg[binary]"
+          export WAYANG_MCP_CLASSPATH="$PWD/engine/target/classes:$PWD/engine/target/lib/*"
+          python tests/test_sources.py
+          python tests/test_changed_columns.py
+          python tests/test_flink.py
+          python tests/test_analysis.py flink
       - run: python extension/build.py
       - name: Test the extension
         if: runner.os != 'Windows'  # the test uses Unix tools

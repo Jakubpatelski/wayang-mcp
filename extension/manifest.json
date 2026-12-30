@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "wayang-data",
   "display_name": "Ask Your Data (unofficial, uses Apache Wayang)",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "icon": "icon.png",
   "description": "Ask questions about CSV files that stay on your computer. The AI gets only results such as counts and averages.",
   "long_description": "Put CSV files in a folder and ask Claude: *\"Open the Ask Your Data settings.\"* There you choose what the AI may use: everything starts hidden. Calculations run on your computer with Apache Wayang, and only the results go to the AI.\n\n**This is a prototype. Do not use it with sensitive data:** someone could still work out a hidden value by comparing several answers.\n\nThe first start downloads Python packages and Java (about 60 MB) and needs internet.\n\nIndependent project, not affiliated with or endorsed by the Apache Software Foundation.",

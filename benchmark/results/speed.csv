@@ -1,0 +1,1621 @@
+rows,setting,query,start,phase,wayang_ms,total_ms,ran_on,load
+10000,flink,join,1,first,1280,1315.3,Apache Flink,2.5
+10000,flink,group,1,warmup,447,450.4,Apache Flink,2.5
+10000,flink,filter,1,warmup,377,380.6,Apache Flink,2.5
+10000,flink,filter,1,warmup,368,371.1,Apache Flink,2.5
+10000,flink,group,1,warmup,420,422.7,Apache Flink,2.5
+10000,flink,filter,1,warmup,365,367.6,Apache Flink,2.5
+10000,flink,group,1,warmup,403,405.0,Apache Flink,2.4
+10000,flink,2 joins,1,warmup,451,454.0,Apache Flink,2.4
+10000,flink,join,1,warmup,410,412.6,Apache Flink,2.4
+10000,flink,join,1,warmup,388,390.3,Apache Flink,2.4
+10000,flink,2 joins,1,warmup,422,424.7,Apache Flink,2.4
+10000,flink,2 joins,1,warmup,418,420.7,Apache Flink,2.4
+10000,flink,join,1,measured,386,388.5,Apache Flink,2.4
+10000,flink,group,1,measured,377,380.4,Apache Flink,2.4
+10000,flink,join,1,measured,384,386.5,Apache Flink,2.4
+10000,flink,filter,1,measured,372,374.2,Apache Flink,2.4
+10000,flink,filter,1,measured,338,341.1,Apache Flink,2.4
+10000,flink,group,1,measured,391,393.2,Apache Flink,2.4
+10000,flink,join,1,measured,385,387.2,Apache Flink,2.4
+10000,flink,filter,1,measured,350,352.4,Apache Flink,2.3
+10000,flink,2 joins,1,measured,404,406.0,Apache Flink,2.3
+10000,flink,group,1,measured,363,365.3,Apache Flink,2.3
+10000,flink,2 joins,1,measured,409,411.4,Apache Flink,2.3
+10000,flink,2 joins,1,measured,401,403.4,Apache Flink,2.3
+10000,flink,group,1,planning only,,4.3,,
+10000,flink,filter,1,planning only,,3.8,,
+10000,flink,join,1,planning only,,6.1,,
+10000,flink,2 joins,1,planning only,,5.4,,
+10000,flink,group,1,planning only,,3.5,,
+10000,flink,filter,1,planning only,,3.8,,
+10000,flink,join,1,planning only,,6.0,,
+10000,flink,2 joins,1,planning only,,17.8,,
+10000,flink,group,1,planning only,,5.6,,
+10000,flink,filter,1,planning only,,2.9,,
+10000,flink,join,1,planning only,,3.8,,
+10000,flink,2 joins,1,planning only,,4.6,,
+10000,wayang,filter,1,first,188,205.7,Java Streams,2.3
+10000,wayang,2 joins,1,warmup,214,217.0,Java Streams,2.3
+10000,wayang,join,1,warmup,115,117.7,Java Streams,2.3
+10000,wayang,group,1,warmup,69,71.3,Java Streams,2.3
+10000,wayang,filter,1,warmup,69,70.8,Java Streams,2.3
+10000,wayang,filter,1,warmup,74,75.7,Java Streams,2.3
+10000,wayang,group,1,warmup,75,77.2,Java Streams,2.3
+10000,wayang,group,1,warmup,85,87.3,Java Streams,2.3
+10000,wayang,2 joins,1,warmup,319,321.7,Java Streams,2.3
+10000,wayang,2 joins,1,warmup,358,360.1,Java Streams,2.3
+10000,wayang,join,1,warmup,246,248.5,Java Streams,2.3
+10000,wayang,join,1,warmup,267,269.5,Java Streams,2.3
+10000,wayang,join,1,measured,291,292.6,Java Streams,2.3
+10000,wayang,filter,1,measured,151,152.9,Java Streams,2.5
+10000,wayang,2 joins,1,measured,534,535.9,Java Streams,2.5
+10000,wayang,join,1,measured,364,365.8,Java Streams,2.5
+10000,wayang,group,1,measured,188,190.2,Java Streams,2.5
+10000,wayang,filter,1,measured,192,194.3,Java Streams,2.5
+10000,wayang,group,1,measured,201,202.8,Java Streams,2.5
+10000,wayang,group,1,measured,208,210.1,Java Streams,2.5
+10000,wayang,2 joins,1,measured,699,700.8,Java Streams,2.5
+10000,wayang,join,1,measured,471,473.1,Java Streams,2.5
+10000,wayang,2 joins,1,measured,783,784.8,Java Streams,2.5
+10000,wayang,filter,1,measured,258,260.3,Java Streams,2.5
+10000,wayang,group,1,planning only,,263.6,,
+10000,wayang,filter,1,planning only,,269.9,,
+10000,wayang,join,1,planning only,,562.7,,
+10000,wayang,2 joins,1,planning only,,923.3,,
+10000,wayang,group,1,planning only,,303.5,,
+10000,wayang,filter,1,planning only,,309.0,,
+10000,wayang,join,1,planning only,,643.3,,
+10000,wayang,2 joins,1,planning only,,1046.5,,
+10000,wayang,group,1,planning only,,341.5,,
+10000,wayang,filter,1,planning only,,348.4,,
+10000,wayang,join,1,planning only,,724.3,,
+10000,wayang,2 joins,1,planning only,,1171.2,,
+10000,wayang without flink,group,1,first,159,174.7,Java Streams,2.3
+10000,wayang without flink,2 joins,1,warmup,84,86.5,Java Streams,2.3
+10000,wayang without flink,join,1,warmup,36,38.6,Java Streams,2.3
+10000,wayang without flink,2 joins,1,warmup,46,48.4,Java Streams,2.3
+10000,wayang without flink,group,1,warmup,16,18.3,Java Streams,2.3
+10000,wayang without flink,filter,1,warmup,15,17.3,Java Streams,2.3
+10000,wayang without flink,join,1,warmup,24,26.7,Java Streams,2.3
+10000,wayang without flink,2 joins,1,warmup,35,37.1,Java Streams,2.3
+10000,wayang without flink,join,1,warmup,22,24.2,Java Streams,2.3
+10000,wayang without flink,group,1,warmup,13,14.8,Java Streams,2.3
+10000,wayang without flink,filter,1,warmup,15,17.6,Java Streams,2.3
+10000,wayang without flink,filter,1,warmup,12,14.3,Java Streams,2.3
+10000,wayang without flink,join,1,measured,22,24.5,Java Streams,2.3
+10000,wayang without flink,group,1,measured,12,14.0,Java Streams,2.3
+10000,wayang without flink,2 joins,1,measured,33,34.7,Java Streams,2.3
+10000,wayang without flink,join,1,measured,22,24.0,Java Streams,2.3
+10000,wayang without flink,filter,1,measured,15,16.5,Java Streams,2.3
+10000,wayang without flink,filter,1,measured,12,13.8,Java Streams,2.3
+10000,wayang without flink,group,1,measured,13,15.4,Java Streams,2.3
+10000,wayang without flink,join,1,measured,22,23.9,Java Streams,2.3
+10000,wayang without flink,2 joins,1,measured,36,37.8,Java Streams,2.3
+10000,wayang without flink,2 joins,1,measured,41,43.2,Java Streams,2.3
+10000,wayang without flink,group,1,measured,14,16.1,Java Streams,2.3
+10000,wayang without flink,filter,1,measured,13,15.1,Java Streams,2.3
+10000,wayang without flink,group,1,planning only,,13.1,,
+10000,wayang without flink,filter,1,planning only,,11.3,,
+10000,wayang without flink,join,1,planning only,,21.6,,
+10000,wayang without flink,2 joins,1,planning only,,33.9,,
+10000,wayang without flink,group,1,planning only,,12.4,,
+10000,wayang without flink,filter,1,planning only,,18.0,,
+10000,wayang without flink,join,1,planning only,,23.2,,
+10000,wayang without flink,2 joins,1,planning only,,37.8,,
+10000,wayang without flink,group,1,planning only,,15.7,,
+10000,wayang without flink,filter,1,planning only,,13.6,,
+10000,wayang without flink,join,1,planning only,,26.0,,
+10000,wayang without flink,2 joins,1,planning only,,44.6,,
+10000,java,filter,1,first,107,124.4,Java Streams,2.3
+10000,java,group,1,warmup,21,23.6,Java Streams,2.3
+10000,java,join,1,warmup,21,23.6,Java Streams,2.3
+10000,java,filter,1,warmup,11,13.1,Java Streams,2.3
+10000,java,join,1,warmup,13,15.7,Java Streams,2.3
+10000,java,2 joins,1,warmup,18,20.9,Java Streams,2.3
+10000,java,group,1,warmup,9,11.3,Java Streams,2.3
+10000,java,join,1,warmup,10,12.7,Java Streams,2.3
+10000,java,2 joins,1,warmup,14,16.8,Java Streams,2.3
+10000,java,group,1,warmup,8,9.5,Java Streams,2.3
+10000,java,2 joins,1,warmup,13,15.3,Java Streams,2.3
+10000,java,filter,1,warmup,7,8.7,Java Streams,2.3
+10000,java,filter,1,measured,5,7.1,Java Streams,2.3
+10000,java,2 joins,1,measured,11,13.2,Java Streams,2.3
+10000,java,2 joins,1,measured,11,13.1,Java Streams,2.3
+10000,java,join,1,measured,10,12.0,Java Streams,2.3
+10000,java,group,1,measured,6,7.6,Java Streams,2.3
+10000,java,filter,1,measured,5,6.3,Java Streams,2.3
+10000,java,filter,1,measured,4,6.1,Java Streams,2.3
+10000,java,join,1,measured,10,11.8,Java Streams,2.3
+10000,java,join,1,measured,11,12.5,Java Streams,2.3
+10000,java,group,1,measured,6,8.0,Java Streams,2.3
+10000,java,group,1,measured,5,7.1,Java Streams,2.3
+10000,java,2 joins,1,measured,11,12.5,Java Streams,2.3
+10000,java,group,1,planning only,,4.1,,
+10000,java,filter,1,planning only,,3.4,,
+10000,java,join,1,planning only,,5.1,,
+10000,java,2 joins,1,planning only,,5.7,,
+10000,java,group,1,planning only,,3.3,,
+10000,java,filter,1,planning only,,3.7,,
+10000,java,join,1,planning only,,4.8,,
+10000,java,2 joins,1,planning only,,5.1,,
+10000,java,group,1,planning only,,2.8,,
+10000,java,filter,1,planning only,,3.2,,
+10000,java,join,1,planning only,,4.1,,
+10000,java,2 joins,1,planning only,,4.9,,
+10000,spark,2 joins,1,first,1351,1359.6,Apache Spark,2.3
+10000,spark,2 joins,1,warmup,222,223.9,Apache Spark,2.3
+10000,spark,filter,1,warmup,98,100.6,Apache Spark,2.3
+10000,spark,group,1,warmup,105,107.3,Apache Spark,2.3
+10000,spark,group,1,warmup,78,79.8,Apache Spark,2.3
+10000,spark,join,1,warmup,143,145.0,Apache Spark,2.3
+10000,spark,join,1,warmup,120,122.0,Apache Spark,2.3
+10000,spark,2 joins,1,warmup,188,190.2,Apache Spark,2.3
+10000,spark,filter,1,warmup,75,76.9,Apache Spark,2.3
+10000,spark,filter,1,warmup,69,70.7,Apache Spark,2.3
+10000,spark,group,1,warmup,78,79.7,Apache Spark,2.3
+10000,spark,join,1,warmup,112,114.5,Apache Spark,2.3
+10000,spark,2 joins,1,measured,184,186.0,Apache Spark,2.3
+10000,spark,join,1,measured,125,127.2,Apache Spark,2.3
+10000,spark,filter,1,measured,75,76.9,Apache Spark,2.3
+10000,spark,filter,1,measured,83,85.5,Apache Spark,2.3
+10000,spark,group,1,measured,69,70.8,Apache Spark,2.3
+10000,spark,join,1,measured,116,118.4,Apache Spark,2.3
+10000,spark,filter,1,measured,68,70.1,Apache Spark,2.3
+10000,spark,group,1,measured,84,85.9,Apache Spark,2.3
+10000,spark,join,1,measured,126,128.3,Apache Spark,2.3
+10000,spark,2 joins,1,measured,156,158.5,Apache Spark,2.3
+10000,spark,2 joins,1,measured,152,154.0,Apache Spark,2.3
+10000,spark,group,1,measured,73,74.9,Apache Spark,2.3
+10000,spark,group,1,planning only,,5.4,,
+10000,spark,filter,1,planning only,,3.5,,
+10000,spark,join,1,planning only,,4.1,,
+10000,spark,2 joins,1,planning only,,5.1,,
+10000,spark,group,1,planning only,,3.1,,
+10000,spark,filter,1,planning only,,3.4,,
+10000,spark,join,1,planning only,,4.2,,
+10000,spark,2 joins,1,planning only,,5.1,,
+10000,spark,group,1,planning only,,3.1,,
+10000,spark,filter,1,planning only,,2.9,,
+10000,spark,join,1,planning only,,4.0,,
+10000,spark,2 joins,1,planning only,,4.3,,
+10000,java,2 joins,2,first,132,148.4,Java Streams,2.3
+10000,java,filter,2,warmup,12,14.6,Java Streams,2.3
+10000,java,join,2,warmup,19,21.9,Java Streams,2.3
+10000,java,join,2,warmup,17,19.4,Java Streams,2.3
+10000,java,filter,2,warmup,8,10.0,Java Streams,2.3
+10000,java,2 joins,2,warmup,16,18.6,Java Streams,2.3
+10000,java,group,2,warmup,8,9.9,Java Streams,2.3
+10000,java,2 joins,2,warmup,13,15.6,Java Streams,2.3
+10000,java,filter,2,warmup,6,7.6,Java Streams,2.3
+10000,java,join,2,warmup,10,12.3,Java Streams,2.3
+10000,java,group,2,warmup,6,8.2,Java Streams,2.3
+10000,java,group,2,warmup,8,9.6,Java Streams,2.3
+10000,java,join,2,measured,9,10.4,Java Streams,2.3
+10000,java,filter,2,measured,5,6.7,Java Streams,2.3
+10000,java,2 joins,2,measured,11,12.7,Java Streams,2.3
+10000,java,filter,2,measured,5,6.9,Java Streams,2.3
+10000,java,2 joins,2,measured,12,13.8,Java Streams,2.3
+10000,java,join,2,measured,8,9.8,Java Streams,2.3
+10000,java,join,2,measured,10,11.6,Java Streams,2.3
+10000,java,2 joins,2,measured,13,14.7,Java Streams,2.3
+10000,java,group,2,measured,7,8.5,Java Streams,2.3
+10000,java,group,2,measured,5,7.1,Java Streams,2.3
+10000,java,group,2,measured,5,7.0,Java Streams,2.3
+10000,java,filter,2,measured,5,7.1,Java Streams,2.3
+10000,java,group,2,planning only,,3.9,,
+10000,java,filter,2,planning only,,3.7,,
+10000,java,join,2,planning only,,5.4,,
+10000,java,2 joins,2,planning only,,6.0,,
+10000,java,group,2,planning only,,3.5,,
+10000,java,filter,2,planning only,,3.3,,
+10000,java,join,2,planning only,,4.4,,
+10000,java,2 joins,2,planning only,,5.5,,
+10000,java,group,2,planning only,,3.3,,
+10000,java,filter,2,planning only,,3.8,,
+10000,java,join,2,planning only,,4.5,,
+10000,java,2 joins,2,planning only,,6.0,,
+10000,wayang without flink,join,2,first,176,191.0,Java Streams,2.5
+10000,wayang without flink,2 joins,2,warmup,70,72.4,Java Streams,2.5
+10000,wayang without flink,2 joins,2,warmup,49,51.9,Java Streams,2.5
+10000,wayang without flink,2 joins,2,warmup,41,43.3,Java Streams,2.5
+10000,wayang without flink,join,2,warmup,25,26.9,Java Streams,2.5
+10000,wayang without flink,group,2,warmup,14,16.3,Java Streams,2.5
+10000,wayang without flink,group,2,warmup,15,17.1,Java Streams,2.5
+10000,wayang without flink,filter,2,warmup,14,16.2,Java Streams,2.5
+10000,wayang without flink,join,2,warmup,22,24.9,Java Streams,2.5
+10000,wayang without flink,filter,2,warmup,11,13.1,Java Streams,2.5
+10000,wayang without flink,filter,2,warmup,12,14.5,Java Streams,2.5
+10000,wayang without flink,group,2,warmup,15,16.5,Java Streams,2.5
+10000,wayang without flink,group,2,measured,12,14.5,Java Streams,2.5
+10000,wayang without flink,join,2,measured,21,23.6,Java Streams,2.5
+10000,wayang without flink,filter,2,measured,12,14.2,Java Streams,2.5
+10000,wayang without flink,filter,2,measured,13,15.1,Java Streams,2.5
+10000,wayang without flink,group,2,measured,12,14.2,Java Streams,2.5
+10000,wayang without flink,join,2,measured,24,26.3,Java Streams,2.5
+10000,wayang without flink,2 joins,2,measured,36,37.7,Java Streams,2.5
+10000,wayang without flink,filter,2,measured,13,15.2,Java Streams,2.5
+10000,wayang without flink,2 joins,2,measured,34,35.8,Java Streams,2.5
+10000,wayang without flink,2 joins,2,measured,35,37.1,Java Streams,2.5
+10000,wayang without flink,group,2,measured,19,20.7,Java Streams,2.5
+10000,wayang without flink,join,2,measured,25,26.8,Java Streams,2.5
+10000,wayang without flink,group,2,planning only,,14.7,,
+10000,wayang without flink,filter,2,planning only,,11.6,,
+10000,wayang without flink,join,2,planning only,,22.1,,
+10000,wayang without flink,2 joins,2,planning only,,34.3,,
+10000,wayang without flink,group,2,planning only,,12.3,,
+10000,wayang without flink,filter,2,planning only,,16.5,,
+10000,wayang without flink,join,2,planning only,,25.2,,
+10000,wayang without flink,2 joins,2,planning only,,38.2,,
+10000,wayang without flink,group,2,planning only,,15.0,,
+10000,wayang without flink,filter,2,planning only,,13.7,,
+10000,wayang without flink,join,2,planning only,,25.8,,
+10000,wayang without flink,2 joins,2,planning only,,44.6,,
+10000,spark,group,2,first,1119,1127.7,Apache Spark,2.5
+10000,spark,filter,2,warmup,123,126.1,Apache Spark,2.5
+10000,spark,join,2,warmup,220,222.8,Apache Spark,2.5
+10000,spark,2 joins,2,warmup,226,228.3,Apache Spark,2.5
+10000,spark,group,2,warmup,89,90.9,Apache Spark,2.5
+10000,spark,2 joins,2,warmup,197,199.7,Apache Spark,2.5
+10000,spark,join,2,warmup,115,117.0,Apache Spark,2.5
+10000,spark,filter,2,warmup,86,88.4,Apache Spark,2.5
+10000,spark,group,2,warmup,78,80.0,Apache Spark,2.5
+10000,spark,2 joins,2,warmup,161,163.1,Apache Spark,2.5
+10000,spark,join,2,warmup,130,132.0,Apache Spark,2.5
+10000,spark,filter,2,warmup,76,78.5,Apache Spark,2.5
+10000,spark,group,2,measured,85,87.4,Apache Spark,2.5
+10000,spark,group,2,measured,82,83.9,Apache Spark,2.5
+10000,spark,2 joins,2,measured,152,153.9,Apache Spark,2.5
+10000,spark,join,2,measured,142,143.9,Apache Spark,2.5
+10000,spark,filter,2,measured,88,90.2,Apache Spark,2.5
+10000,spark,filter,2,measured,64,65.9,Apache Spark,2.5
+10000,spark,filter,2,measured,83,85.0,Apache Spark,2.5
+10000,spark,join,2,measured,98,100.5,Apache Spark,2.5
+10000,spark,join,2,measured,86,88.3,Apache Spark,2.5
+10000,spark,2 joins,2,measured,136,137.6,Apache Spark,2.5
+10000,spark,2 joins,2,measured,165,167.2,Apache Spark,2.5
+10000,spark,group,2,measured,78,80.0,Apache Spark,2.5
+10000,spark,group,2,planning only,,5.6,,
+10000,spark,filter,2,planning only,,3.5,,
+10000,spark,join,2,planning only,,4.5,,
+10000,spark,2 joins,2,planning only,,5.2,,
+10000,spark,group,2,planning only,,3.3,,
+10000,spark,filter,2,planning only,,3.3,,
+10000,spark,join,2,planning only,,4.8,,
+10000,spark,2 joins,2,planning only,,5.3,,
+10000,spark,group,2,planning only,,3.3,,
+10000,spark,filter,2,planning only,,3.9,,
+10000,spark,join,2,planning only,,4.6,,
+10000,spark,2 joins,2,planning only,,4.9,,
+10000,flink,join,2,first,1277,1298.0,Apache Flink,2.5
+10000,flink,filter,2,warmup,393,396.3,Apache Flink,2.5
+10000,flink,join,2,warmup,440,443.1,Apache Flink,2.5
+10000,flink,filter,2,warmup,386,389.4,Apache Flink,2.5
+10000,flink,group,2,warmup,441,443.3,Apache Flink,2.5
+10000,flink,filter,2,warmup,380,382.6,Apache Flink,2.5
+10000,flink,group,2,warmup,378,380.6,Apache Flink,2.7
+10000,flink,join,2,warmup,416,418.8,Apache Flink,2.7
+10000,flink,2 joins,2,warmup,438,441.1,Apache Flink,2.7
+10000,flink,2 joins,2,warmup,422,424.7,Apache Flink,2.7
+10000,flink,2 joins,2,warmup,432,434.7,Apache Flink,2.7
+10000,flink,group,2,warmup,374,377.7,Apache Flink,2.7
+10000,flink,filter,2,measured,369,371.9,Apache Flink,2.7
+10000,flink,2 joins,2,measured,423,425.5,Apache Flink,2.7
+10000,flink,2 joins,2,measured,435,438.3,Apache Flink,2.7
+10000,flink,join,2,measured,386,389.0,Apache Flink,2.7
+10000,flink,group,2,measured,364,366.8,Apache Flink,2.7
+10000,flink,filter,2,measured,352,355.2,Apache Flink,2.7
+10000,flink,filter,2,measured,358,360.7,Apache Flink,2.7
+10000,flink,group,2,measured,351,353.6,Apache Flink,2.6
+10000,flink,group,2,measured,370,372.2,Apache Flink,2.6
+10000,flink,join,2,measured,369,371.4,Apache Flink,2.6
+10000,flink,2 joins,2,measured,421,424.4,Apache Flink,2.6
+10000,flink,join,2,measured,386,388.9,Apache Flink,2.6
+10000,flink,group,2,planning only,,6.6,,
+10000,flink,filter,2,planning only,,3.8,,
+10000,flink,join,2,planning only,,5.1,,
+10000,flink,2 joins,2,planning only,,5.9,,
+10000,flink,group,2,planning only,,3.4,,
+10000,flink,filter,2,planning only,,3.4,,
+10000,flink,join,2,planning only,,4.0,,
+10000,flink,2 joins,2,planning only,,5.1,,
+10000,flink,group,2,planning only,,3.3,,
+10000,flink,filter,2,planning only,,3.1,,
+10000,flink,join,2,planning only,,3.8,,
+10000,flink,2 joins,2,planning only,,4.7,,
+10000,wayang,group,2,first,187,204.3,Java Streams,2.6
+10000,wayang,2 joins,2,warmup,226,229.3,Java Streams,2.6
+10000,wayang,filter,2,warmup,53,55.2,Java Streams,2.6
+10000,wayang,filter,2,warmup,60,62.3,Java Streams,2.6
+10000,wayang,2 joins,2,warmup,235,237.2,Java Streams,2.6
+10000,wayang,group,2,warmup,80,82.3,Java Streams,2.6
+10000,wayang,filter,2,warmup,80,82.2,Java Streams,2.6
+10000,wayang,join,2,warmup,180,182.2,Java Streams,2.6
+10000,wayang,join,2,warmup,206,208.0,Java Streams,2.6
+10000,wayang,join,2,warmup,222,224.3,Java Streams,2.6
+10000,wayang,2 joins,2,warmup,412,414.1,Java Streams,2.6
+10000,wayang,group,2,warmup,136,138.0,Java Streams,2.6
+10000,wayang,group,2,measured,141,143.0,Java Streams,2.6
+10000,wayang,filter,2,measured,146,147.5,Java Streams,2.6
+10000,wayang,join,2,measured,314,316.0,Java Streams,2.5
+10000,wayang,join,2,measured,341,343.3,Java Streams,2.5
+10000,wayang,2 joins,2,measured,587,589.6,Java Streams,2.5
+10000,wayang,filter,2,measured,193,195.2,Java Streams,2.5
+10000,wayang,2 joins,2,measured,665,667.6,Java Streams,2.5
+10000,wayang,group,2,measured,220,221.6,Java Streams,2.5
+10000,wayang,group,2,measured,224,226.4,Java Streams,2.5
+10000,wayang,join,2,measured,471,473.0,Java Streams,2.5
+10000,wayang,2 joins,2,measured,783,785.1,Java Streams,2.5
+10000,wayang,filter,2,measured,258,260.3,Java Streams,2.5
+10000,wayang,group,2,planning only,,271.0,,
+10000,wayang,filter,2,planning only,,270.9,,
+10000,wayang,join,2,planning only,,564.7,,
+10000,wayang,2 joins,2,planning only,,925.5,,
+10000,wayang,group,2,planning only,,303.9,,
+10000,wayang,filter,2,planning only,,309.5,,
+10000,wayang,join,2,planning only,,643.5,,
+10000,wayang,2 joins,2,planning only,,1050.9,,
+10000,wayang,group,2,planning only,,342.9,,
+10000,wayang,filter,2,planning only,,348.9,,
+10000,wayang,join,2,planning only,,725.8,,
+10000,wayang,2 joins,2,planning only,,1177.7,,
+10000,flink,filter,3,first,1203,1226.0,Apache Flink,2.3
+10000,flink,2 joins,3,warmup,620,624.6,Apache Flink,2.3
+10000,flink,filter,3,warmup,385,387.7,Apache Flink,2.3
+10000,flink,2 joins,3,warmup,479,482.3,Apache Flink,2.3
+10000,flink,filter,3,warmup,371,373.9,Apache Flink,2.3
+10000,flink,join,3,warmup,407,410.2,Apache Flink,2.6
+10000,flink,group,3,warmup,387,390.6,Apache Flink,2.6
+10000,flink,2 joins,3,warmup,557,559.3,Apache Flink,2.6
+10000,flink,group,3,warmup,390,392.7,Apache Flink,2.6
+10000,flink,group,3,warmup,376,378.5,Apache Flink,2.6
+10000,flink,join,3,warmup,401,403.7,Apache Flink,2.6
+10000,flink,join,3,warmup,399,401.3,Apache Flink,2.6
+10000,flink,join,3,measured,394,397.1,Apache Flink,2.6
+10000,flink,group,3,measured,361,363.3,Apache Flink,2.6
+10000,flink,2 joins,3,measured,424,426.7,Apache Flink,2.6
+10000,flink,group,3,measured,364,366.2,Apache Flink,2.6
+10000,flink,group,3,measured,374,377.1,Apache Flink,2.6
+10000,flink,filter,3,measured,372,375.1,Apache Flink,2.6
+10000,flink,join,3,measured,385,387.6,Apache Flink,2.8
+10000,flink,filter,3,measured,362,364.9,Apache Flink,2.8
+10000,flink,2 joins,3,measured,413,416.2,Apache Flink,2.8
+10000,flink,filter,3,measured,339,341.7,Apache Flink,2.8
+10000,flink,2 joins,3,measured,394,397.3,Apache Flink,2.8
+10000,flink,join,3,measured,396,398.9,Apache Flink,2.8
+10000,flink,group,3,planning only,,5.8,,
+10000,flink,filter,3,planning only,,4.4,,
+10000,flink,join,3,planning only,,4.9,,
+10000,flink,2 joins,3,planning only,,6.9,,
+10000,flink,group,3,planning only,,3.8,,
+10000,flink,filter,3,planning only,,3.4,,
+10000,flink,join,3,planning only,,4.3,,
+10000,flink,2 joins,3,planning only,,5.2,,
+10000,flink,group,3,planning only,,3.3,,
+10000,flink,filter,3,planning only,,3.2,,
+10000,flink,join,3,planning only,,4.1,,
+10000,flink,2 joins,3,planning only,,4.7,,
+10000,java,filter,3,first,113,130.5,Java Streams,2.8
+10000,java,join,3,warmup,34,36.7,Java Streams,2.8
+10000,java,filter,3,warmup,10,12.8,Java Streams,2.8
+10000,java,group,3,warmup,12,14.6,Java Streams,2.8
+10000,java,join,3,warmup,16,18.6,Java Streams,2.8
+10000,java,filter,3,warmup,8,10.4,Java Streams,2.8
+10000,java,group,3,warmup,10,12.1,Java Streams,2.8
+10000,java,2 joins,3,warmup,18,20.2,Java Streams,2.8
+10000,java,2 joins,3,warmup,16,18.3,Java Streams,2.8
+10000,java,2 joins,3,warmup,14,16.4,Java Streams,2.8
+10000,java,group,3,warmup,7,9.1,Java Streams,2.8
+10000,java,join,3,warmup,10,12.0,Java Streams,2.8
+10000,java,group,3,measured,7,8.6,Java Streams,2.8
+10000,java,filter,3,measured,5,7.2,Java Streams,2.8
+10000,java,filter,3,measured,6,8.1,Java Streams,2.8
+10000,java,2 joins,3,measured,13,15.3,Java Streams,2.8
+10000,java,2 joins,3,measured,12,14.2,Java Streams,2.8
+10000,java,join,3,measured,9,10.6,Java Streams,2.8
+10000,java,join,3,measured,9,10.7,Java Streams,2.8
+10000,java,filter,3,measured,5,6.4,Java Streams,2.8
+10000,java,group,3,measured,6,8.1,Java Streams,2.8
+10000,java,2 joins,3,measured,12,13.9,Java Streams,2.8
+10000,java,group,3,measured,6,7.7,Java Streams,2.8
+10000,java,join,3,measured,8,9.5,Java Streams,2.8
+10000,java,group,3,planning only,,4.9,,
+10000,java,filter,3,planning only,,4.2,,
+10000,java,join,3,planning only,,5.2,,
+10000,java,2 joins,3,planning only,,5.6,,
+10000,java,group,3,planning only,,3.7,,
+10000,java,filter,3,planning only,,3.1,,
+10000,java,join,3,planning only,,4.8,,
+10000,java,2 joins,3,planning only,,5.4,,
+10000,java,group,3,planning only,,3.3,,
+10000,java,filter,3,planning only,,3.5,,
+10000,java,join,3,planning only,,4.5,,
+10000,java,2 joins,3,planning only,,4.9,,
+10000,wayang,filter,3,first,200,218.7,Java Streams,2.8
+10000,wayang,2 joins,3,warmup,226,229.4,Java Streams,2.8
+10000,wayang,filter,3,warmup,58,60.5,Java Streams,2.8
+10000,wayang,group,3,warmup,57,59.6,Java Streams,2.8
+10000,wayang,group,3,warmup,68,70.0,Java Streams,2.8
+10000,wayang,join,3,warmup,142,144.2,Java Streams,2.8
+10000,wayang,join,3,warmup,162,163.9,Java Streams,2.9
+10000,wayang,join,3,warmup,182,183.8,Java Streams,2.9
+10000,wayang,2 joins,3,warmup,350,351.8,Java Streams,2.9
+10000,wayang,2 joins,3,warmup,391,393.6,Java Streams,2.9
+10000,wayang,group,3,warmup,130,132.6,Java Streams,2.9
+10000,wayang,filter,3,warmup,134,136.1,Java Streams,2.9
+10000,wayang,2 joins,3,measured,479,481.4,Java Streams,2.9
+10000,wayang,group,3,measured,158,160.2,Java Streams,2.9
+10000,wayang,join,3,measured,340,342.3,Java Streams,2.9
+10000,wayang,2 joins,3,measured,596,597.6,Java Streams,2.9
+10000,wayang,2 joins,3,measured,646,648.3,Java Streams,2.9
+10000,wayang,group,3,measured,214,216.0,Java Streams,2.9
+10000,wayang,group,3,measured,219,220.7,Java Streams,2.9
+10000,wayang,filter,3,measured,223,224.8,Java Streams,2.9
+10000,wayang,filter,3,measured,228,229.8,Java Streams,2.9
+10000,wayang,join,3,measured,481,482.7,Java Streams,2.9
+10000,wayang,join,3,measured,505,506.9,Java Streams,2.7
+10000,wayang,filter,3,measured,258,260.5,Java Streams,2.7
+10000,wayang,group,3,planning only,,265.7,,
+10000,wayang,filter,3,planning only,,272.7,,
+10000,wayang,join,3,planning only,,564.5,,
+10000,wayang,2 joins,3,planning only,,924.0,,
+10000,wayang,group,3,planning only,,303.9,,
+10000,wayang,filter,3,planning only,,309.3,,
+10000,wayang,join,3,planning only,,651.0,,
+10000,wayang,2 joins,3,planning only,,1052.1,,
+10000,wayang,group,3,planning only,,344.2,,
+10000,wayang,filter,3,planning only,,349.7,,
+10000,wayang,join,3,planning only,,724.4,,
+10000,wayang,2 joins,3,planning only,,1176.4,,
+10000,spark,join,3,first,1380,1388.4,Apache Spark,2.6
+10000,spark,group,3,warmup,152,153.7,Apache Spark,2.6
+10000,spark,join,3,warmup,160,161.8,Apache Spark,2.6
+10000,spark,2 joins,3,warmup,180,182.2,Apache Spark,3.0
+10000,spark,group,3,warmup,89,91.1,Apache Spark,3.0
+10000,spark,join,3,warmup,133,135.3,Apache Spark,3.0
+10000,spark,2 joins,3,warmup,145,146.7,Apache Spark,3.0
+10000,spark,2 joins,3,warmup,183,185.2,Apache Spark,3.0
+10000,spark,filter,3,warmup,85,87.0,Apache Spark,3.0
+10000,spark,group,3,warmup,92,93.7,Apache Spark,3.0
+10000,spark,filter,3,warmup,65,67.3,Apache Spark,3.0
+10000,spark,filter,3,warmup,85,86.6,Apache Spark,3.0
+10000,spark,join,3,measured,121,123.1,Apache Spark,3.0
+10000,spark,join,3,measured,104,106.4,Apache Spark,3.0
+10000,spark,join,3,measured,113,114.8,Apache Spark,3.0
+10000,spark,2 joins,3,measured,164,165.7,Apache Spark,3.0
+10000,spark,filter,3,measured,83,84.7,Apache Spark,3.0
+10000,spark,group,3,measured,78,79.9,Apache Spark,3.0
+10000,spark,2 joins,3,measured,124,126.6,Apache Spark,3.0
+10000,spark,filter,3,measured,67,69.1,Apache Spark,3.0
+10000,spark,filter,3,measured,80,82.4,Apache Spark,3.0
+10000,spark,2 joins,3,measured,151,153.4,Apache Spark,3.0
+10000,spark,group,3,measured,76,78.3,Apache Spark,3.0
+10000,spark,group,3,measured,68,70.4,Apache Spark,3.0
+10000,spark,group,3,planning only,,5.6,,
+10000,spark,filter,3,planning only,,3.6,,
+10000,spark,join,3,planning only,,5.0,,
+10000,spark,2 joins,3,planning only,,5.4,,
+10000,spark,group,3,planning only,,3.6,,
+10000,spark,filter,3,planning only,,3.4,,
+10000,spark,join,3,planning only,,4.3,,
+10000,spark,2 joins,3,planning only,,5.0,,
+10000,spark,group,3,planning only,,3.3,,
+10000,spark,filter,3,planning only,,3.5,,
+10000,spark,join,3,planning only,,4.1,,
+10000,spark,2 joins,3,planning only,,5.0,,
+10000,wayang without flink,group,3,first,152,168.1,Java Streams,3.0
+10000,wayang without flink,group,3,warmup,34,36.5,Java Streams,3.0
+10000,wayang without flink,join,3,warmup,48,50.1,Java Streams,3.0
+10000,wayang without flink,filter,3,warmup,21,23.9,Java Streams,3.0
+10000,wayang without flink,group,3,warmup,17,19.1,Java Streams,3.0
+10000,wayang without flink,filter,3,warmup,17,19.0,Java Streams,3.0
+10000,wayang without flink,join,3,warmup,29,31.5,Java Streams,3.0
+10000,wayang without flink,2 joins,3,warmup,41,43.6,Java Streams,3.0
+10000,wayang without flink,2 joins,3,warmup,43,45.5,Java Streams,3.0
+10000,wayang without flink,2 joins,3,warmup,36,38.7,Java Streams,3.0
+10000,wayang without flink,filter,3,warmup,14,16.3,Java Streams,3.0
+10000,wayang without flink,join,3,warmup,22,24.1,Java Streams,3.0
+10000,wayang without flink,join,3,measured,28,29.7,Java Streams,3.0
+10000,wayang without flink,join,3,measured,24,25.9,Java Streams,3.0
+10000,wayang without flink,2 joins,3,measured,34,36.7,Java Streams,3.0
+10000,wayang without flink,group,3,measured,13,14.9,Java Streams,3.0
+10000,wayang without flink,join,3,measured,23,24.6,Java Streams,3.0
+10000,wayang without flink,2 joins,3,measured,41,43.4,Java Streams,3.0
+10000,wayang without flink,filter,3,measured,14,15.9,Java Streams,3.0
+10000,wayang without flink,filter,3,measured,12,14.4,Java Streams,3.0
+10000,wayang without flink,filter,3,measured,12,13.7,Java Streams,3.0
+10000,wayang without flink,2 joins,3,measured,35,37.4,Java Streams,3.0
+10000,wayang without flink,group,3,measured,14,16.2,Java Streams,3.0
+10000,wayang without flink,group,3,measured,13,15.0,Java Streams,3.0
+10000,wayang without flink,group,3,planning only,,14.3,,
+10000,wayang without flink,filter,3,planning only,,16.9,,
+10000,wayang without flink,join,3,planning only,,22.0,,
+10000,wayang without flink,2 joins,3,planning only,,36.9,,
+10000,wayang without flink,group,3,planning only,,14.6,,
+10000,wayang without flink,filter,3,planning only,,12.7,,
+10000,wayang without flink,join,3,planning only,,24.3,,
+10000,wayang without flink,2 joins,3,planning only,,41.5,,
+10000,wayang without flink,group,3,planning only,,16.5,,
+10000,wayang without flink,filter,3,planning only,,14.2,,
+10000,wayang without flink,join,3,planning only,,29.1,,
+10000,wayang without flink,2 joins,3,planning only,,41.7,,
+100000,java,2 joins,1,first,213,228.7,Java Streams,3.2
+100000,java,group,1,warmup,66,68.2,Java Streams,3.2
+100000,java,join,1,warmup,53,54.9,Java Streams,3.2
+100000,java,join,1,warmup,50,51.7,Java Streams,3.2
+100000,java,group,1,warmup,40,42.0,Java Streams,3.2
+100000,java,2 joins,1,warmup,56,58.3,Java Streams,3.2
+100000,java,group,1,warmup,41,42.8,Java Streams,3.2
+100000,java,2 joins,1,warmup,56,58.2,Java Streams,3.2
+100000,java,filter,1,warmup,25,28.0,Java Streams,3.2
+100000,java,filter,1,warmup,21,23.0,Java Streams,3.2
+100000,java,join,1,warmup,42,43.8,Java Streams,3.2
+100000,java,filter,1,warmup,21,22.6,Java Streams,3.2
+100000,java,2 joins,1,measured,52,54.2,Java Streams,3.2
+100000,java,filter,1,measured,26,28.3,Java Streams,3.2
+100000,java,group,1,measured,40,41.8,Java Streams,3.2
+100000,java,join,1,measured,41,43.4,Java Streams,3.2
+100000,java,2 joins,1,measured,51,53.0,Java Streams,3.2
+100000,java,filter,1,measured,19,21.3,Java Streams,3.2
+100000,java,group,1,measured,33,34.5,Java Streams,3.2
+100000,java,2 joins,1,measured,51,53.2,Java Streams,3.2
+100000,java,join,1,measured,40,41.8,Java Streams,3.2
+100000,java,group,1,measured,32,34.0,Java Streams,3.2
+100000,java,filter,1,measured,20,22.1,Java Streams,3.2
+100000,java,join,1,measured,41,42.5,Java Streams,3.2
+100000,java,group,1,planning only,,4.3,,
+100000,java,filter,1,planning only,,3.6,,
+100000,java,join,1,planning only,,4.6,,
+100000,java,2 joins,1,planning only,,5.7,,
+100000,java,group,1,planning only,,3.9,,
+100000,java,filter,1,planning only,,3.9,,
+100000,java,join,1,planning only,,4.9,,
+100000,java,2 joins,1,planning only,,6.0,,
+100000,java,group,1,planning only,,3.4,,
+100000,java,filter,1,planning only,,3.0,,
+100000,java,join,1,planning only,,4.5,,
+100000,java,2 joins,1,planning only,,5.1,,
+100000,wayang,join,1,first,1952,1967.4,Apache Flink + Java Streams,3.2
+100000,wayang,filter,1,warmup,662,664.3,Apache Flink + Java Streams,3.2
+100000,wayang,group,1,warmup,598,600.5,Apache Flink + Java Streams,3.2
+100000,wayang,group,1,warmup,663,665.2,Apache Flink + Java Streams,3.4
+100000,wayang,group,1,warmup,623,625.0,Apache Flink + Java Streams,3.4
+100000,wayang,join,1,warmup,676,678.4,Java Streams + Apache Flink,3.4
+100000,wayang,join,1,warmup,660,661.8,Java Streams + Apache Flink,3.4
+100000,wayang,2 joins,1,warmup,817,819.1,Java Streams + Apache Flink,3.4
+100000,wayang,filter,1,warmup,570,571.8,Apache Flink + Java Streams,3.4
+100000,wayang,2 joins,1,warmup,859,860.8,Apache Flink + Java Streams,3.4
+100000,wayang,2 joins,1,warmup,905,907.0,Java Streams + Apache Flink,3.2
+100000,wayang,filter,1,warmup,613,615.2,Apache Flink + Java Streams,3.2
+100000,wayang,2 joins,1,measured,985,987.0,Java Streams + Apache Flink,3.2
+100000,wayang,join,1,measured,881,883.3,Java Streams + Apache Flink,3.2
+100000,wayang,2 joins,1,measured,1091,1093.4,Apache Flink + Java Streams,3.2
+100000,wayang,group,1,measured,687,689.1,Apache Flink + Java Streams,3.2
+100000,wayang,group,1,measured,680,682.2,Apache Flink + Java Streams,3.1
+100000,wayang,join,1,measured,892,894.0,Java Streams + Apache Flink,3.1
+100000,wayang,join,1,measured,924,926.3,Apache Flink + Java Streams,3.1
+100000,wayang,filter,1,measured,689,691.4,Apache Flink + Java Streams,3.1
+100000,wayang,filter,1,measured,696,698.4,Apache Flink + Java Streams,3.1
+100000,wayang,2 joins,1,measured,1273,1275.0,Java Streams + Apache Flink,2.9
+100000,wayang,group,1,measured,732,733.6,Apache Flink + Java Streams,2.9
+100000,wayang,filter,1,measured,791,792.7,Apache Flink + Java Streams,2.9
+100000,wayang,group,1,planning only,,316.7,,
+100000,wayang,filter,1,planning only,,269.8,,
+100000,wayang,join,1,planning only,,566.6,,
+100000,wayang,2 joins,1,planning only,,932.4,,
+100000,wayang,group,1,planning only,,302.7,,
+100000,wayang,filter,1,planning only,,308.3,,
+100000,wayang,join,1,planning only,,642.4,,
+100000,wayang,2 joins,1,planning only,,1041.6,,
+100000,wayang,group,1,planning only,,341.8,,
+100000,wayang,filter,1,planning only,,345.5,,
+100000,wayang,join,1,planning only,,717.8,,
+100000,wayang,2 joins,1,planning only,,1166.5,,
+100000,spark,group,1,first,1316,1325.9,Apache Spark,2.6
+100000,spark,join,1,warmup,609,611.2,Apache Spark,2.6
+100000,spark,join,1,warmup,219,221.4,Apache Spark,2.6
+100000,spark,filter,1,warmup,119,121.8,Apache Spark,2.6
+100000,spark,filter,1,warmup,106,108.3,Apache Spark,2.6
+100000,spark,2 joins,1,warmup,315,317.6,Apache Spark,2.6
+100000,spark,2 joins,1,warmup,270,271.8,Apache Spark,2.6
+100000,spark,group,1,warmup,114,115.7,Apache Spark,2.6
+100000,spark,filter,1,warmup,88,90.0,Apache Spark,2.6
+100000,spark,join,1,warmup,147,149.4,Apache Spark,2.6
+100000,spark,2 joins,1,warmup,289,291.5,Apache Spark,2.6
+100000,spark,group,1,warmup,110,111.8,Apache Spark,2.6
+100000,spark,filter,1,measured,84,86.0,Apache Spark,2.6
+100000,spark,2 joins,1,measured,261,262.7,Apache Spark,2.6
+100000,spark,join,1,measured,166,168.1,Apache Spark,2.6
+100000,spark,join,1,measured,169,171.2,Apache Spark,2.6
+100000,spark,group,1,measured,101,102.8,Apache Spark,2.6
+100000,spark,2 joins,1,measured,242,243.8,Apache Spark,2.6
+100000,spark,group,1,measured,98,99.6,Apache Spark,2.6
+100000,spark,join,1,measured,155,157.2,Apache Spark,2.6
+100000,spark,filter,1,measured,72,73.9,Apache Spark,2.6
+100000,spark,2 joins,1,measured,248,249.8,Apache Spark,2.6
+100000,spark,filter,1,measured,91,92.7,Apache Spark,2.6
+100000,spark,group,1,measured,106,107.6,Apache Spark,2.6
+100000,spark,group,1,planning only,,5.6,,
+100000,spark,filter,1,planning only,,3.6,,
+100000,spark,join,1,planning only,,4.9,,
+100000,spark,2 joins,1,planning only,,5.6,,
+100000,spark,group,1,planning only,,3.6,,
+100000,spark,filter,1,planning only,,3.2,,
+100000,spark,join,1,planning only,,4.0,,
+100000,spark,2 joins,1,planning only,,5.5,,
+100000,spark,group,1,planning only,,3.4,,
+100000,spark,filter,1,planning only,,3.3,,
+100000,spark,join,1,planning only,,4.1,,
+100000,spark,2 joins,1,planning only,,5.0,,
+100000,wayang without flink,filter,1,first,182,198.0,Java Streams,2.5
+100000,wayang without flink,2 joins,1,warmup,160,162.7,Java Streams,2.5
+100000,wayang without flink,join,1,warmup,66,68.1,Java Streams,2.5
+100000,wayang without flink,filter,1,warmup,33,35.5,Java Streams,2.5
+100000,wayang without flink,2 joins,1,warmup,87,89.5,Java Streams,2.5
+100000,wayang without flink,group,1,warmup,44,46.5,Java Streams,2.5
+100000,wayang without flink,group,1,warmup,47,48.8,Java Streams,2.5
+100000,wayang without flink,group,1,warmup,46,48.4,Java Streams,2.5
+100000,wayang without flink,filter,1,warmup,28,30.5,Java Streams,2.5
+100000,wayang without flink,join,1,warmup,57,59.4,Java Streams,2.5
+100000,wayang without flink,2 joins,1,warmup,77,78.8,Java Streams,2.5
+100000,wayang without flink,join,1,warmup,63,64.6,Java Streams,2.5
+100000,wayang without flink,group,1,measured,44,45.8,Java Streams,2.5
+100000,wayang without flink,join,1,measured,56,58.2,Java Streams,2.5
+100000,wayang without flink,filter,1,measured,29,30.8,Java Streams,2.5
+100000,wayang without flink,join,1,measured,57,59.0,Java Streams,2.5
+100000,wayang without flink,2 joins,1,measured,77,78.7,Java Streams,2.5
+100000,wayang without flink,2 joins,1,measured,78,80.3,Java Streams,2.5
+100000,wayang without flink,filter,1,measured,34,36.5,Java Streams,2.5
+100000,wayang without flink,2 joins,1,measured,86,88.6,Java Streams,2.5
+100000,wayang without flink,filter,1,measured,29,31.1,Java Streams,2.5
+100000,wayang without flink,group,1,measured,45,47.1,Java Streams,2.5
+100000,wayang without flink,group,1,measured,43,45.4,Java Streams,2.5
+100000,wayang without flink,join,1,measured,60,62.1,Java Streams,2.5
+100000,wayang without flink,group,1,planning only,,12.7,,
+100000,wayang without flink,filter,1,planning only,,11.5,,
+100000,wayang without flink,join,1,planning only,,21.5,,
+100000,wayang without flink,2 joins,1,planning only,,33.2,,
+100000,wayang without flink,group,1,planning only,,12.5,,
+100000,wayang without flink,filter,1,planning only,,13.0,,
+100000,wayang without flink,join,1,planning only,,24.5,,
+100000,wayang without flink,2 joins,1,planning only,,40.8,,
+100000,wayang without flink,group,1,planning only,,13.0,,
+100000,wayang without flink,filter,1,planning only,,14.7,,
+100000,wayang without flink,join,1,planning only,,24.3,,
+100000,wayang without flink,2 joins,1,planning only,,38.0,,
+100000,flink,join,1,first,1758,1776.5,Apache Flink,2.5
+100000,flink,join,1,warmup,752,755.2,Apache Flink,2.6
+100000,flink,group,1,warmup,478,480.3,Apache Flink,2.6
+100000,flink,filter,1,warmup,397,400.5,Apache Flink,2.6
+100000,flink,group,1,warmup,433,435.4,Apache Flink,2.6
+100000,flink,2 joins,1,warmup,583,586.1,Apache Flink,2.6
+100000,flink,filter,1,warmup,407,409.9,Apache Flink,2.6
+100000,flink,2 joins,1,warmup,626,629.2,Apache Flink,2.6
+100000,flink,join,1,warmup,467,470.0,Apache Flink,2.6
+100000,flink,2 joins,1,warmup,575,577.6,Apache Flink,2.6
+100000,flink,filter,1,warmup,348,350.4,Apache Flink,2.6
+100000,flink,group,1,warmup,411,413.5,Apache Flink,2.5
+100000,flink,join,1,measured,505,508.3,Apache Flink,2.5
+100000,flink,filter,1,measured,350,353.2,Apache Flink,2.5
+100000,flink,filter,1,measured,360,363.0,Apache Flink,2.5
+100000,flink,group,1,measured,405,407.4,Apache Flink,2.5
+100000,flink,2 joins,1,measured,515,517.2,Apache Flink,2.5
+100000,flink,2 joins,1,measured,666,668.9,Apache Flink,2.5
+100000,flink,join,1,measured,454,456.7,Apache Flink,2.5
+100000,flink,group,1,measured,419,421.8,Apache Flink,2.5
+100000,flink,2 joins,1,measured,500,502.3,Apache Flink,2.5
+100000,flink,group,1,measured,387,389.2,Apache Flink,2.5
+100000,flink,join,1,measured,448,450.1,Apache Flink,2.4
+100000,flink,filter,1,measured,369,372.0,Apache Flink,2.4
+100000,flink,group,1,planning only,,5.9,,
+100000,flink,filter,1,planning only,,5.4,,
+100000,flink,join,1,planning only,,5.1,,
+100000,flink,2 joins,1,planning only,,5.5,,
+100000,flink,group,1,planning only,,3.6,,
+100000,flink,filter,1,planning only,,3.4,,
+100000,flink,join,1,planning only,,4.3,,
+100000,flink,2 joins,1,planning only,,5.1,,
+100000,flink,group,1,planning only,,3.4,,
+100000,flink,filter,1,planning only,,3.4,,
+100000,flink,join,1,planning only,,4.4,,
+100000,flink,2 joins,1,planning only,,4.8,,
+100000,wayang,2 joins,2,first,1958,1975.4,Java Streams + Apache Flink,2.4
+100000,wayang,filter,2,warmup,662,665.0,Apache Flink + Java Streams,2.4
+100000,wayang,2 joins,2,warmup,780,782.5,Java Streams + Apache Flink,2.4
+100000,wayang,2 joins,2,warmup,776,777.9,Java Streams + Apache Flink,2.6
+100000,wayang,group,2,warmup,575,577.4,Apache Flink + Java Streams,2.6
+100000,wayang,filter,2,warmup,605,607.4,Apache Flink + Java Streams,2.6
+100000,wayang,filter,2,warmup,640,641.7,Apache Flink + Java Streams,2.6
+100000,wayang,group,2,warmup,598,600.0,Apache Flink + Java Streams,2.6
+100000,wayang,join,2,warmup,722,724.4,Java Streams + Apache Flink,2.6
+100000,wayang,join,2,warmup,741,742.8,Java Streams + Apache Flink,2.6
+100000,wayang,group,2,warmup,612,614.3,Apache Flink + Java Streams,2.8
+100000,wayang,join,2,warmup,757,759.3,Apache Flink + Java Streams,2.8
+100000,wayang,group,2,measured,617,619.2,Apache Flink + Java Streams,2.8
+100000,wayang,2 joins,2,measured,994,996.4,Java Streams + Apache Flink,2.8
+100000,wayang,2 joins,2,measured,1048,1050.5,Java Streams + Apache Flink,2.8
+100000,wayang,group,2,measured,718,719.8,Apache Flink + Java Streams,2.8
+100000,wayang,filter,2,measured,679,680.6,Apache Flink + Java Streams,2.8
+100000,wayang,join,2,measured,896,898.0,Java Streams + Apache Flink,2.6
+100000,wayang,filter,2,measured,677,678.6,Apache Flink + Java Streams,2.6
+100000,wayang,2 joins,2,measured,1208,1210.2,Java Streams + Apache Flink,2.6
+100000,wayang,join,2,measured,959,961.1,Apache Flink + Java Streams,2.6
+100000,wayang,filter,2,measured,701,703.0,Apache Flink + Java Streams,2.6
+100000,wayang,group,2,measured,729,731.1,Apache Flink + Java Streams,2.6
+100000,wayang,join,2,measured,1000,1002.4,Java Streams + Apache Flink,2.6
+100000,wayang,group,2,planning only,,267.6,,
+100000,wayang,filter,2,planning only,,270.0,,
+100000,wayang,join,2,planning only,,562.6,,
+100000,wayang,2 joins,2,planning only,,960.4,,
+100000,wayang,group,2,planning only,,301.1,,
+100000,wayang,filter,2,planning only,,309.4,,
+100000,wayang,join,2,planning only,,642.4,,
+100000,wayang,2 joins,2,planning only,,1043.7,,
+100000,wayang,group,2,planning only,,343.2,,
+100000,wayang,filter,2,planning only,,347.3,,
+100000,wayang,join,2,planning only,,719.9,,
+100000,wayang,2 joins,2,planning only,,1231.2,,
+100000,java,filter,2,first,152,167.5,Java Streams,2.6
+100000,java,2 joins,2,warmup,101,103.6,Java Streams,2.6
+100000,java,group,2,warmup,48,49.8,Java Streams,2.6
+100000,java,filter,2,warmup,38,39.8,Java Streams,2.6
+100000,java,join,2,warmup,53,55.1,Java Streams,2.6
+100000,java,group,2,warmup,47,48.8,Java Streams,2.6
+100000,java,group,2,warmup,42,44.5,Java Streams,2.6
+100000,java,filter,2,warmup,32,33.9,Java Streams,2.6
+100000,java,join,2,warmup,53,54.5,Java Streams,2.6
+100000,java,2 joins,2,warmup,64,66.5,Java Streams,2.6
+100000,java,2 joins,2,warmup,63,65.6,Java Streams,2.6
+100000,java,join,2,warmup,55,57.4,Java Streams,2.6
+100000,java,2 joins,2,measured,64,66.0,Java Streams,2.6
+100000,java,filter,2,measured,32,33.6,Java Streams,2.6
+100000,java,group,2,measured,40,42.4,Java Streams,2.6
+100000,java,group,2,measured,41,43.0,Java Streams,2.6
+100000,java,filter,2,measured,32,34.2,Java Streams,2.6
+100000,java,join,2,measured,50,51.7,Java Streams,2.6
+100000,java,2 joins,2,measured,61,62.9,Java Streams,2.6
+100000,java,2 joins,2,measured,61,62.9,Java Streams,2.6
+100000,java,join,2,measured,50,52.2,Java Streams,2.6
+100000,java,filter,2,measured,30,32.2,Java Streams,2.6
+100000,java,join,2,measured,50,51.5,Java Streams,2.6
+100000,java,group,2,measured,40,41.9,Java Streams,2.6
+100000,java,group,2,planning only,,4.1,,
+100000,java,filter,2,planning only,,3.4,,
+100000,java,join,2,planning only,,4.4,,
+100000,java,2 joins,2,planning only,,5.5,,
+100000,java,group,2,planning only,,3.4,,
+100000,java,filter,2,planning only,,3.3,,
+100000,java,join,2,planning only,,4.1,,
+100000,java,2 joins,2,planning only,,5.5,,
+100000,java,group,2,planning only,,3.7,,
+100000,java,filter,2,planning only,,3.1,,
+100000,java,join,2,planning only,,4.2,,
+100000,java,2 joins,2,planning only,,5.1,,
+100000,flink,filter,2,first,1181,1199.0,Apache Flink,2.8
+100000,flink,group,2,warmup,751,754.1,Apache Flink,2.8
+100000,flink,group,2,warmup,518,521.2,Apache Flink,2.8
+100000,flink,2 joins,2,warmup,862,865.4,Apache Flink,2.8
+100000,flink,join,2,warmup,496,498.8,Apache Flink,2.8
+100000,flink,2 joins,2,warmup,649,652.2,Apache Flink,3.1
+100000,flink,2 joins,2,warmup,561,563.9,Apache Flink,3.1
+100000,flink,join,2,warmup,483,485.9,Apache Flink,3.1
+100000,flink,group,2,warmup,429,432.0,Apache Flink,3.1
+100000,flink,join,2,warmup,460,462.7,Apache Flink,3.1
+100000,flink,filter,2,warmup,370,372.8,Apache Flink,3.1
+100000,flink,filter,2,warmup,356,358.8,Apache Flink,3.1
+100000,flink,group,2,measured,411,413.5,Apache Flink,3.1
+100000,flink,2 joins,2,measured,539,541.7,Apache Flink,3.1
+100000,flink,join,2,measured,472,474.9,Apache Flink,3.1
+100000,flink,group,2,measured,412,414.7,Apache Flink,3.1
+100000,flink,2 joins,2,measured,574,576.6,Apache Flink,3.8
+100000,flink,filter,2,measured,370,372.7,Apache Flink,3.8
+100000,flink,group,2,measured,507,510.2,Apache Flink,3.8
+100000,flink,filter,2,measured,374,376.5,Apache Flink,3.8
+100000,flink,filter,2,measured,349,351.6,Apache Flink,3.8
+100000,flink,join,2,measured,446,448.8,Apache Flink,3.8
+100000,flink,join,2,measured,496,498.4,Apache Flink,3.8
+100000,flink,2 joins,2,measured,531,533.4,Apache Flink,3.8
+100000,flink,group,2,planning only,,8.4,,
+100000,flink,filter,2,planning only,,5.2,,
+100000,flink,join,2,planning only,,5.5,,
+100000,flink,2 joins,2,planning only,,10.0,,
+100000,flink,group,2,planning only,,4.7,,
+100000,flink,filter,2,planning only,,4.1,,
+100000,flink,join,2,planning only,,4.8,,
+100000,flink,2 joins,2,planning only,,6.0,,
+100000,flink,group,2,planning only,,3.5,,
+100000,flink,filter,2,planning only,,3.4,,
+100000,flink,join,2,planning only,,4.7,,
+100000,flink,2 joins,2,planning only,,4.9,,
+100000,spark,join,2,first,1765,1773.8,Apache Spark,3.9
+100000,spark,join,2,warmup,266,267.8,Apache Spark,3.9
+100000,spark,filter,2,warmup,110,112.2,Apache Spark,3.9
+100000,spark,2 joins,2,warmup,317,319.3,Apache Spark,3.9
+100000,spark,group,2,warmup,100,101.8,Apache Spark,3.9
+100000,spark,group,2,warmup,103,104.9,Apache Spark,3.9
+100000,spark,2 joins,2,warmup,294,296.4,Apache Spark,3.9
+100000,spark,filter,2,warmup,100,101.9,Apache Spark,3.9
+100000,spark,2 joins,2,warmup,264,266.1,Apache Spark,3.9
+100000,spark,filter,2,warmup,80,82.2,Apache Spark,3.9
+100000,spark,join,2,warmup,162,164.6,Apache Spark,3.9
+100000,spark,group,2,warmup,104,106.3,Apache Spark,3.9
+100000,spark,filter,2,measured,78,79.8,Apache Spark,3.9
+100000,spark,group,2,measured,92,94.3,Apache Spark,3.9
+100000,spark,group,2,measured,88,90.5,Apache Spark,3.9
+100000,spark,join,2,measured,166,168.5,Apache Spark,3.9
+100000,spark,2 joins,2,measured,269,271.6,Apache Spark,3.9
+100000,spark,group,2,measured,89,91.3,Apache Spark,3.9
+100000,spark,filter,2,measured,98,100.5,Apache Spark,3.9
+100000,spark,2 joins,2,measured,251,253.4,Apache Spark,3.9
+100000,spark,filter,2,measured,82,83.6,Apache Spark,3.9
+100000,spark,join,2,measured,142,144.0,Apache Spark,3.9
+100000,spark,2 joins,2,measured,253,255.4,Apache Spark,3.9
+100000,spark,join,2,measured,163,164.5,Apache Spark,3.9
+100000,spark,group,2,planning only,,6.0,,
+100000,spark,filter,2,planning only,,3.8,,
+100000,spark,join,2,planning only,,4.8,,
+100000,spark,2 joins,2,planning only,,6.8,,
+100000,spark,group,2,planning only,,4.1,,
+100000,spark,filter,2,planning only,,3.5,,
+100000,spark,join,2,planning only,,4.4,,
+100000,spark,2 joins,2,planning only,,5.1,,
+100000,spark,group,2,planning only,,3.4,,
+100000,spark,filter,2,planning only,,3.3,,
+100000,spark,join,2,planning only,,4.1,,
+100000,spark,2 joins,2,planning only,,4.9,,
+100000,wayang without flink,2 joins,2,first,288,303.3,Java Streams,4.0
+100000,wayang without flink,filter,2,warmup,51,53.3,Java Streams,4.0
+100000,wayang without flink,2 joins,2,warmup,108,110.8,Java Streams,4.0
+100000,wayang without flink,group,2,warmup,51,52.7,Java Streams,4.0
+100000,wayang without flink,2 joins,2,warmup,90,91.9,Java Streams,4.0
+100000,wayang without flink,join,2,warmup,59,61.6,Java Streams,4.0
+100000,wayang without flink,join,2,warmup,64,66.2,Java Streams,4.0
+100000,wayang without flink,group,2,warmup,41,43.0,Java Streams,4.0
+100000,wayang without flink,filter,2,warmup,28,29.9,Java Streams,4.0
+100000,wayang without flink,join,2,warmup,62,63.7,Java Streams,4.0
+100000,wayang without flink,group,2,warmup,45,46.9,Java Streams,4.0
+100000,wayang without flink,filter,2,warmup,29,31.4,Java Streams,4.0
+100000,wayang without flink,group,2,measured,40,41.6,Java Streams,4.0
+100000,wayang without flink,2 joins,2,measured,73,74.8,Java Streams,4.0
+100000,wayang without flink,2 joins,2,measured,73,74.8,Java Streams,4.0
+100000,wayang without flink,filter,2,measured,29,30.6,Java Streams,4.0
+100000,wayang without flink,join,2,measured,55,56.8,Java Streams,4.0
+100000,wayang without flink,join,2,measured,62,64.3,Java Streams,4.0
+100000,wayang without flink,filter,2,measured,31,32.7,Java Streams,4.0
+100000,wayang without flink,group,2,measured,41,43.5,Java Streams,4.0
+100000,wayang without flink,2 joins,2,measured,76,78.6,Java Streams,4.0
+100000,wayang without flink,join,2,measured,58,59.8,Java Streams,4.0
+100000,wayang without flink,group,2,measured,41,43.2,Java Streams,4.0
+100000,wayang without flink,filter,2,measured,28,30.2,Java Streams,4.0
+100000,wayang without flink,group,2,planning only,,12.2,,
+100000,wayang without flink,filter,2,planning only,,13.4,,
+100000,wayang without flink,join,2,planning only,,20.3,,
+100000,wayang without flink,2 joins,2,planning only,,33.8,,
+100000,wayang without flink,group,2,planning only,,14.0,,
+100000,wayang without flink,filter,2,planning only,,12.9,,
+100000,wayang without flink,join,2,planning only,,23.5,,
+100000,wayang without flink,2 joins,2,planning only,,39.8,,
+100000,wayang without flink,group,2,planning only,,15.1,,
+100000,wayang without flink,filter,2,planning only,,12.8,,
+100000,wayang without flink,join,2,planning only,,26.4,,
+100000,wayang without flink,2 joins,2,planning only,,38.1,,
+100000,java,group,3,first,176,191.5,Java Streams,4.0
+100000,java,2 joins,3,warmup,88,90.2,Java Streams,4.0
+100000,java,filter,3,warmup,34,37.0,Java Streams,4.0
+100000,java,filter,3,warmup,26,28.4,Java Streams,4.0
+100000,java,group,3,warmup,37,38.6,Java Streams,4.0
+100000,java,join,3,warmup,49,50.8,Java Streams,4.0
+100000,java,2 joins,3,warmup,55,57.5,Java Streams,4.0
+100000,java,filter,3,warmup,22,24.3,Java Streams,4.0
+100000,java,group,3,warmup,38,40.4,Java Streams,4.0
+100000,java,join,3,warmup,43,45.4,Java Streams,4.0
+100000,java,2 joins,3,warmup,54,55.9,Java Streams,4.0
+100000,java,join,3,warmup,41,43.3,Java Streams,4.0
+100000,java,2 joins,3,measured,52,54.7,Java Streams,4.0
+100000,java,join,3,measured,42,43.7,Java Streams,4.0
+100000,java,2 joins,3,measured,53,54.8,Java Streams,4.0
+100000,java,join,3,measured,47,48.8,Java Streams,4.0
+100000,java,group,3,measured,33,35.3,Java Streams,4.0
+100000,java,filter,3,measured,19,21.2,Java Streams,4.0
+100000,java,join,3,measured,41,42.7,Java Streams,4.0
+100000,java,filter,3,measured,20,21.7,Java Streams,4.0
+100000,java,group,3,measured,32,33.7,Java Streams,4.0
+100000,java,filter,3,measured,19,21.2,Java Streams,4.0
+100000,java,group,3,measured,32,34.1,Java Streams,4.0
+100000,java,2 joins,3,measured,51,52.9,Java Streams,4.0
+100000,java,group,3,planning only,,4.3,,
+100000,java,filter,3,planning only,,3.5,,
+100000,java,join,3,planning only,,5.4,,
+100000,java,2 joins,3,planning only,,6.1,,
+100000,java,group,3,planning only,,3.4,,
+100000,java,filter,3,planning only,,3.4,,
+100000,java,join,3,planning only,,4.5,,
+100000,java,2 joins,3,planning only,,5.5,,
+100000,java,group,3,planning only,,3.6,,
+100000,java,filter,3,planning only,,3.3,,
+100000,java,join,3,planning only,,4.3,,
+100000,java,2 joins,3,planning only,,5.3,,
+100000,spark,2 joins,3,first,1914,1923.5,Apache Spark,4.0
+100000,spark,2 joins,3,warmup,324,326.2,Apache Spark,4.0
+100000,spark,group,3,warmup,114,116.0,Apache Spark,4.0
+100000,spark,2 joins,3,warmup,344,345.8,Apache Spark,4.0
+100000,spark,join,3,warmup,157,159.5,Apache Spark,4.0
+100000,spark,filter,3,warmup,114,116.8,Apache Spark,4.0
+100000,spark,join,3,warmup,191,192.8,Apache Spark,4.0
+100000,spark,join,3,warmup,160,162.6,Apache Spark,4.0
+100000,spark,group,3,warmup,111,113.2,Apache Spark,4.0
+100000,spark,filter,3,warmup,76,78.0,Apache Spark,4.0
+100000,spark,group,3,warmup,104,105.8,Apache Spark,4.0
+100000,spark,filter,3,warmup,76,78.1,Apache Spark,4.0
+100000,spark,join,3,measured,174,176.5,Apache Spark,4.0
+100000,spark,filter,3,measured,76,78.2,Apache Spark,4.0
+100000,spark,group,3,measured,107,108.7,Apache Spark,4.0
+100000,spark,2 joins,3,measured,274,276.0,Apache Spark,4.0
+100000,spark,group,3,measured,91,92.8,Apache Spark,4.0
+100000,spark,filter,3,measured,94,96.3,Apache Spark,4.0
+100000,spark,join,3,measured,168,170.0,Apache Spark,4.0
+100000,spark,join,3,measured,153,154.5,Apache Spark,4.0
+100000,spark,group,3,measured,109,110.6,Apache Spark,4.0
+100000,spark,filter,3,measured,79,80.8,Apache Spark,4.0
+100000,spark,2 joins,3,measured,279,281.2,Apache Spark,4.0
+100000,spark,2 joins,3,measured,305,307.3,Apache Spark,4.4
+100000,spark,group,3,planning only,,5.9,,
+100000,spark,filter,3,planning only,,3.9,,
+100000,spark,join,3,planning only,,4.4,,
+100000,spark,2 joins,3,planning only,,5.1,,
+100000,spark,group,3,planning only,,3.5,,
+100000,spark,filter,3,planning only,,3.2,,
+100000,spark,join,3,planning only,,4.5,,
+100000,spark,2 joins,3,planning only,,5.2,,
+100000,spark,group,3,planning only,,3.5,,
+100000,spark,filter,3,planning only,,3.5,,
+100000,spark,join,3,planning only,,4.3,,
+100000,spark,2 joins,3,planning only,,5.0,,
+100000,wayang,filter,3,first,1656,1672.7,Apache Flink + Java Streams,4.4
+100000,wayang,join,3,warmup,788,790.5,Apache Flink + Java Streams,4.4
+100000,wayang,join,3,warmup,648,650.2,Java Streams + Apache Flink,4.4
+100000,wayang,filter,3,warmup,575,577.4,Apache Flink + Java Streams,4.4
+100000,wayang,2 joins,3,warmup,736,738.0,Java Streams + Apache Flink,4.3
+100000,wayang,2 joins,3,warmup,826,827.9,Java Streams + Apache Flink,4.3
+100000,wayang,filter,3,warmup,608,609.6,Apache Flink + Java Streams,4.3
+100000,wayang,group,3,warmup,615,617.2,Apache Flink + Java Streams,4.3
+100000,wayang,group,3,warmup,605,607.5,Apache Flink + Java Streams,4.3
+100000,wayang,group,3,warmup,601,602.5,Apache Flink + Java Streams,4.3
+100000,wayang,2 joins,3,warmup,891,893.3,Java Streams + Apache Flink,4.3
+100000,wayang,join,3,warmup,776,778.0,Apache Flink + Java Streams,4.0
+100000,wayang,filter,3,measured,640,641.6,Apache Flink + Java Streams,4.0
+100000,wayang,filter,3,measured,662,664.1,Apache Flink + Java Streams,4.0
+100000,wayang,join,3,measured,829,831.3,Java Streams + Apache Flink,4.0
+100000,wayang,group,3,measured,664,665.8,Apache Flink + Java Streams,4.0
+100000,wayang,group,3,measured,651,653.4,Apache Flink + Java Streams,4.0
+100000,wayang,join,3,measured,850,852.5,Java Streams + Apache Flink,4.0
+100000,wayang,filter,3,measured,653,655.4,Apache Flink + Java Streams,4.8
+100000,wayang,2 joins,3,measured,1157,1159.5,Java Streams + Apache Flink,4.8
+100000,wayang,2 joins,3,measured,1204,1206.2,Java Streams + Apache Flink,4.8
+100000,wayang,join,3,measured,949,951.5,Java Streams + Apache Flink,4.8
+100000,wayang,group,3,measured,768,770.2,Apache Flink + Java Streams,4.8
+100000,wayang,2 joins,3,measured,1318,1320.6,Java Streams + Apache Flink,4.5
+100000,wayang,group,3,planning only,,270.2,,
+100000,wayang,filter,3,planning only,,272.7,,
+100000,wayang,join,3,planning only,,560.9,,
+100000,wayang,2 joins,3,planning only,,915.2,,
+100000,wayang,group,3,planning only,,301.6,,
+100000,wayang,filter,3,planning only,,306.1,,
+100000,wayang,join,3,planning only,,638.4,,
+100000,wayang,2 joins,3,planning only,,1037.0,,
+100000,wayang,group,3,planning only,,340.9,,
+100000,wayang,filter,3,planning only,,345.8,,
+100000,wayang,join,3,planning only,,716.5,,
+100000,wayang,2 joins,3,planning only,,1176.5,,
+100000,wayang without flink,group,3,first,219,233.8,Java Streams,4.3
+100000,wayang without flink,2 joins,3,warmup,148,150.9,Java Streams,4.3
+100000,wayang without flink,2 joins,3,warmup,94,96.7,Java Streams,4.3
+100000,wayang without flink,group,3,warmup,51,53.3,Java Streams,4.3
+100000,wayang without flink,join,3,warmup,63,64.7,Java Streams,4.3
+100000,wayang without flink,group,3,warmup,41,43.3,Java Streams,4.3
+100000,wayang without flink,join,3,warmup,63,64.9,Java Streams,4.3
+100000,wayang without flink,2 joins,3,warmup,78,79.9,Java Streams,4.3
+100000,wayang without flink,filter,3,warmup,30,32.8,Java Streams,4.3
+100000,wayang without flink,filter,3,warmup,28,30.2,Java Streams,4.3
+100000,wayang without flink,filter,3,warmup,32,34.2,Java Streams,4.3
+100000,wayang without flink,join,3,warmup,56,58.1,Java Streams,4.3
+100000,wayang without flink,filter,3,measured,27,28.7,Java Streams,4.3
+100000,wayang without flink,2 joins,3,measured,74,76.2,Java Streams,4.3
+100000,wayang without flink,2 joins,3,measured,74,76.3,Java Streams,4.3
+100000,wayang without flink,group,3,measured,47,49.1,Java Streams,4.3
+100000,wayang without flink,group,3,measured,41,43.2,Java Streams,4.3
+100000,wayang without flink,filter,3,measured,26,28.4,Java Streams,4.3
+100000,wayang without flink,2 joins,3,measured,75,77.2,Java Streams,4.3
+100000,wayang without flink,filter,3,measured,27,28.9,Java Streams,4.3
+100000,wayang without flink,join,3,measured,57,59.4,Java Streams,4.3
+100000,wayang without flink,group,3,measured,41,42.8,Java Streams,4.3
+100000,wayang without flink,join,3,measured,57,58.6,Java Streams,4.3
+100000,wayang without flink,join,3,measured,57,59.2,Java Streams,4.3
+100000,wayang without flink,group,3,planning only,,14.0,,
+100000,wayang without flink,filter,3,planning only,,11.9,,
+100000,wayang without flink,join,3,planning only,,22.6,,
+100000,wayang without flink,2 joins,3,planning only,,35.2,,
+100000,wayang without flink,group,3,planning only,,13.1,,
+100000,wayang without flink,filter,3,planning only,,12.8,,
+100000,wayang without flink,join,3,planning only,,29.0,,
+100000,wayang without flink,2 joins,3,planning only,,38.1,,
+100000,wayang without flink,group,3,planning only,,19.3,,
+100000,wayang without flink,filter,3,planning only,,17.4,,
+100000,wayang without flink,join,3,planning only,,27.8,,
+100000,wayang without flink,2 joins,3,planning only,,38.7,,
+100000,flink,filter,3,first,1247,1265.6,Apache Flink,4.0
+100000,flink,group,3,warmup,798,801.7,Apache Flink,4.0
+100000,flink,filter,3,warmup,398,401.1,Apache Flink,4.0
+100000,flink,filter,3,warmup,381,384.2,Apache Flink,4.0
+100000,flink,2 joins,3,warmup,753,758.2,Apache Flink,4.0
+100000,flink,2 joins,3,warmup,623,626.6,Apache Flink,4.0
+100000,flink,join,3,warmup,498,501.0,Apache Flink,4.0
+100000,flink,2 joins,3,warmup,550,552.4,Apache Flink,4.0
+100000,flink,join,3,warmup,506,509.0,Apache Flink,4.0
+100000,flink,group,3,warmup,407,409.7,Apache Flink,4.0
+100000,flink,group,3,warmup,409,411.7,Apache Flink,4.0
+100000,flink,join,3,warmup,470,472.9,Apache Flink,4.0
+100000,flink,2 joins,3,measured,618,621.4,Apache Flink,4.0
+100000,flink,join,3,measured,480,483.3,Apache Flink,4.0
+100000,flink,2 joins,3,measured,584,586.3,Apache Flink,4.0
+100000,flink,filter,3,measured,345,347.4,Apache Flink,4.0
+100000,flink,2 joins,3,measured,567,569.4,Apache Flink,5.2
+100000,flink,group,3,measured,401,403.5,Apache Flink,5.2
+100000,flink,join,3,measured,468,470.4,Apache Flink,5.2
+100000,flink,filter,3,measured,368,370.8,Apache Flink,5.2
+100000,flink,join,3,measured,451,453.9,Apache Flink,5.2
+100000,flink,filter,3,measured,372,374.8,Apache Flink,5.2
+100000,flink,group,3,measured,391,393.4,Apache Flink,5.2
+100000,flink,group,3,measured,512,514.6,Apache Flink,5.2
+100000,flink,group,3,planning only,,7.0,,
+100000,flink,filter,3,planning only,,5.0,,
+100000,flink,join,3,planning only,,5.6,,
+100000,flink,2 joins,3,planning only,,5.3,,
+100000,flink,group,3,planning only,,3.9,,
+100000,flink,filter,3,planning only,,3.5,,
+100000,flink,join,3,planning only,,4.3,,
+100000,flink,2 joins,3,planning only,,5.2,,
+100000,flink,group,3,planning only,,3.3,,
+100000,flink,filter,3,planning only,,3.6,,
+100000,flink,join,3,planning only,,4.6,,
+100000,flink,2 joins,3,planning only,,4.9,,
+1000000,wayang without flink,join,1,first,619,634.8,Java Streams,4.9
+1000000,wayang without flink,join,1,warmup,429,432.0,Java Streams,4.9
+1000000,wayang without flink,2 joins,1,warmup,499,501.4,Java Streams,4.9
+1000000,wayang without flink,group,1,warmup,314,315.6,Java Streams,4.9
+1000000,wayang without flink,filter,1,warmup,196,198.8,Java Streams,4.9
+1000000,wayang without flink,join,1,warmup,385,386.9,Java Streams,4.9
+1000000,wayang without flink,filter,1,warmup,194,196.3,Java Streams,4.9
+1000000,wayang without flink,2 joins,1,warmup,492,493.8,Java Streams,4.9
+1000000,wayang without flink,group,1,warmup,310,312.2,Java Streams,4.9
+1000000,wayang without flink,2 joins,1,warmup,489,491.5,Java Streams,4.9
+1000000,wayang without flink,group,1,warmup,311,313.0,Java Streams,4.6
+1000000,wayang without flink,filter,1,warmup,192,193.7,Java Streams,4.6
+1000000,wayang without flink,2 joins,1,measured,486,488.5,Java Streams,4.6
+1000000,wayang without flink,filter,1,measured,193,195.2,Java Streams,4.6
+1000000,wayang without flink,filter,1,measured,191,193.3,Java Streams,4.6
+1000000,wayang without flink,join,1,measured,382,384.6,Java Streams,4.6
+1000000,wayang without flink,group,1,measured,315,317.3,Java Streams,4.6
+1000000,wayang without flink,filter,1,measured,192,193.5,Java Streams,4.6
+1000000,wayang without flink,2 joins,1,measured,489,491.3,Java Streams,4.6
+1000000,wayang without flink,join,1,measured,385,387.5,Java Streams,4.6
+1000000,wayang without flink,group,1,measured,311,313.3,Java Streams,4.6
+1000000,wayang without flink,join,1,measured,386,387.9,Java Streams,4.6
+1000000,wayang without flink,group,1,measured,311,313.1,Java Streams,4.6
+1000000,wayang without flink,2 joins,1,measured,489,491.3,Java Streams,4.6
+1000000,wayang without flink,group,1,planning only,,12.8,,
+1000000,wayang without flink,filter,1,planning only,,11.9,,
+1000000,wayang without flink,join,1,planning only,,20.7,,
+1000000,wayang without flink,2 joins,1,planning only,,34.5,,
+1000000,wayang without flink,group,1,planning only,,12.7,,
+1000000,wayang without flink,filter,1,planning only,,13.6,,
+1000000,wayang without flink,join,1,planning only,,23.3,,
+1000000,wayang without flink,2 joins,1,planning only,,40.0,,
+1000000,wayang without flink,group,1,planning only,,14.9,,
+1000000,wayang without flink,filter,1,planning only,,13.9,,
+1000000,wayang without flink,join,1,planning only,,25.0,,
+1000000,wayang without flink,2 joins,1,planning only,,38.8,,
+1000000,spark,filter,1,first,1397,1406.6,Apache Spark,4.4
+1000000,spark,group,1,warmup,381,383.4,Apache Spark,4.4
+1000000,spark,2 joins,1,warmup,1840,1842.4,Apache Spark,4.4
+1000000,spark,filter,1,warmup,219,221.3,Apache Spark,4.4
+1000000,spark,group,1,warmup,283,284.8,Apache Spark,4.4
+1000000,spark,join,1,warmup,713,715.2,Apache Spark,4.7
+1000000,spark,filter,1,warmup,197,198.6,Apache Spark,4.7
+1000000,spark,2 joins,1,warmup,1496,1498.1,Apache Spark,4.7
+1000000,spark,join,1,warmup,678,679.9,Apache Spark,4.7
+1000000,spark,2 joins,1,warmup,1471,1472.9,Apache Spark,4.7
+1000000,spark,group,1,warmup,264,266.1,Apache Spark,4.7
+1000000,spark,join,1,warmup,705,707.4,Apache Spark,4.7
+1000000,spark,2 joins,1,measured,1561,1562.6,Apache Spark,4.5
+1000000,spark,filter,1,measured,198,200.4,Apache Spark,4.5
+1000000,spark,group,1,measured,281,283.6,Apache Spark,4.5
+1000000,spark,2 joins,1,measured,1489,1490.8,Apache Spark,4.5
+1000000,spark,filter,1,measured,182,184.5,Apache Spark,4.5
+1000000,spark,join,1,measured,715,717.0,Apache Spark,4.5
+1000000,spark,join,1,measured,685,687.3,Apache Spark,4.5
+1000000,spark,join,1,measured,683,685.0,Apache Spark,4.5
+1000000,spark,group,1,measured,346,347.8,Apache Spark,4.5
+1000000,spark,2 joins,1,measured,1516,1518.4,Apache Spark,4.5
+1000000,spark,filter,1,measured,178,180.5,Apache Spark,4.5
+1000000,spark,group,1,measured,277,278.9,Apache Spark,4.5
+1000000,spark,group,1,planning only,,5.5,,
+1000000,spark,filter,1,planning only,,3.6,,
+1000000,spark,join,1,planning only,,4.2,,
+1000000,spark,2 joins,1,planning only,,5.1,,
+1000000,spark,group,1,planning only,,3.3,,
+1000000,spark,filter,1,planning only,,3.6,,
+1000000,spark,join,1,planning only,,4.0,,
+1000000,spark,2 joins,1,planning only,,4.6,,
+1000000,spark,group,1,planning only,,3.0,,
+1000000,spark,filter,1,planning only,,3.1,,
+1000000,spark,join,1,planning only,,3.8,,
+1000000,spark,2 joins,1,planning only,,4.4,,
+1000000,flink,join,1,first,2667,2689.3,Apache Flink,6.3
+1000000,flink,filter,1,warmup,554,557.6,Apache Flink,6.3
+1000000,flink,group,1,warmup,954,957.2,Apache Flink,6.3
+1000000,flink,filter,1,warmup,447,449.8,Apache Flink,6.3
+1000000,flink,2 joins,1,warmup,1785,1788.4,Apache Flink,6.7
+1000000,flink,group,1,warmup,921,923.7,Apache Flink,6.7
+1000000,flink,group,1,warmup,888,890.2,Apache Flink,6.7
+1000000,flink,2 joins,1,warmup,1647,1649.7,Apache Flink,6.7
+1000000,flink,2 joins,1,warmup,1646,1648.2,Apache Flink,7.1
+1000000,flink,filter,1,warmup,415,418.1,Apache Flink,7.1
+1000000,flink,join,1,warmup,1204,1206.6,Apache Flink,7.1
+1000000,flink,join,1,warmup,1219,1221.5,Apache Flink,7.1
+1000000,flink,group,1,measured,941,944.0,Apache Flink,7.1
+1000000,flink,2 joins,1,measured,2006,2008.6,Apache Flink,7.7
+1000000,flink,filter,1,measured,456,458.8,Apache Flink,7.7
+1000000,flink,join,1,measured,1444,1447.0,Apache Flink,7.7
+1000000,flink,join,1,measured,1243,1245.8,Apache Flink,7.7
+1000000,flink,group,1,measured,960,962.2,Apache Flink,9.0
+1000000,flink,filter,1,measured,444,446.3,Apache Flink,9.0
+1000000,flink,join,1,measured,1256,1258.6,Apache Flink,9.0
+1000000,flink,group,1,measured,966,968.7,Apache Flink,9.0
+1000000,flink,filter,1,measured,446,448.8,Apache Flink,9.0
+1000000,flink,2 joins,1,measured,1686,1688.3,Apache Flink,8.5
+1000000,flink,2 joins,1,measured,1611,1613.2,Apache Flink,8.5
+1000000,flink,group,1,planning only,,6.0,,
+1000000,flink,filter,1,planning only,,5.3,,
+1000000,flink,join,1,planning only,,5.6,,
+1000000,flink,2 joins,1,planning only,,6.3,,
+1000000,flink,group,1,planning only,,3.9,,
+1000000,flink,filter,1,planning only,,3.8,,
+1000000,flink,join,1,planning only,,4.8,,
+1000000,flink,2 joins,1,planning only,,5.6,,
+1000000,flink,group,1,planning only,,3.5,,
+1000000,flink,filter,1,planning only,,3.5,,
+1000000,flink,join,1,planning only,,4.5,,
+1000000,flink,2 joins,1,planning only,,5.1,,
+1000000,wayang,join,1,first,3824,3840.6,Apache Flink + Java Streams,7.9
+1000000,wayang,join,1,warmup,2563,2565.9,Apache Flink + Java Streams,7.9
+1000000,wayang,2 joins,1,warmup,2460,2462.8,Java Streams + Apache Flink,7.4
+1000000,wayang,group,1,warmup,2229,2231.5,Apache Flink + Java Streams,7.4
+1000000,wayang,filter,1,warmup,1970,1973.4,Apache Flink + Java Streams,6.9
+1000000,wayang,group,1,warmup,2125,2127.7,Apache Flink + Java Streams,6.9
+1000000,wayang,group,1,warmup,2133,2135.6,Apache Flink + Java Streams,6.9
+1000000,wayang,filter,1,warmup,2032,2033.7,Apache Flink + Java Streams,6.4
+1000000,wayang,2 joins,1,warmup,2585,2588.0,Java Streams + Apache Flink,6.4
+1000000,wayang,filter,1,warmup,1988,1990.4,Apache Flink + Java Streams,6.8
+1000000,wayang,join,1,warmup,2427,2430.2,Java Streams + Apache Flink,6.8
+1000000,wayang,2 joins,1,warmup,2711,2715.0,Java Streams + Apache Flink,6.3
+1000000,wayang,2 joins,1,measured,2714,2716.5,Java Streams + Apache Flink,6.3
+1000000,wayang,join,1,measured,2445,2446.9,Apache Flink + Java Streams,6.7
+1000000,wayang,group,1,measured,2327,2329.3,Apache Flink + Java Streams,6.7
+1000000,wayang,filter,1,measured,2102,2104.7,Apache Flink + Java Streams,6.4
+1000000,wayang,group,1,measured,2225,2227.5,Apache Flink + Java Streams,6.4
+1000000,wayang,join,1,measured,2547,2548.9,Apache Flink + Java Streams,5.9
+1000000,wayang,join,1,measured,2602,2604.4,Apache Flink + Java Streams,5.9
+1000000,wayang,filter,1,measured,2090,2092.3,Apache Flink + Java Streams,5.5
+1000000,wayang,2 joins,1,measured,2970,2975.4,Java Streams + Apache Flink,5.5
+1000000,wayang,filter,1,measured,2104,2105.8,Apache Flink + Java Streams,5.5
+1000000,wayang,group,1,measured,2290,2292.4,Apache Flink + Java Streams,5.5
+1000000,wayang,2 joins,1,measured,3079,3081.4,Java Streams + Apache Flink,5.1
+1000000,wayang,group,1,planning only,,301.1,,
+1000000,wayang,filter,1,planning only,,293.6,,
+1000000,wayang,join,1,planning only,,605.5,,
+1000000,wayang,2 joins,1,planning only,,990.7,,
+1000000,wayang,group,1,planning only,,336.3,,
+1000000,wayang,filter,1,planning only,,366.6,,
+1000000,wayang,join,1,planning only,,711.7,,
+1000000,wayang,2 joins,1,planning only,,1129.3,,
+1000000,wayang,group,1,planning only,,367.3,,
+1000000,wayang,filter,1,planning only,,370.1,,
+1000000,wayang,join,1,planning only,,766.5,,
+1000000,wayang,2 joins,1,planning only,,1250.5,,
+1000000,java,group,1,first,593,608.5,Java Streams,5.1
+1000000,java,join,1,warmup,474,476.0,Java Streams,4.7
+1000000,java,join,1,warmup,452,453.8,Java Streams,4.7
+1000000,java,group,1,warmup,379,380.6,Java Streams,4.7
+1000000,java,filter,1,warmup,291,296.7,Java Streams,4.7
+1000000,java,filter,1,warmup,286,287.8,Java Streams,4.7
+1000000,java,group,1,warmup,378,380.5,Java Streams,4.7
+1000000,java,2 joins,1,warmup,535,537.5,Java Streams,4.7
+1000000,java,filter,1,warmup,286,288.4,Java Streams,4.7
+1000000,java,2 joins,1,warmup,541,542.7,Java Streams,4.7
+1000000,java,2 joins,1,warmup,539,541.5,Java Streams,4.7
+1000000,java,join,1,warmup,445,447.2,Java Streams,4.7
+1000000,java,filter,1,measured,285,287.4,Java Streams,4.7
+1000000,java,group,1,measured,377,379.0,Java Streams,4.7
+1000000,java,group,1,measured,378,379.7,Java Streams,4.5
+1000000,java,2 joins,1,measured,539,540.7,Java Streams,4.5
+1000000,java,join,1,measured,447,449.1,Java Streams,4.5
+1000000,java,join,1,measured,450,451.6,Java Streams,4.5
+1000000,java,filter,1,measured,314,316.3,Java Streams,4.5
+1000000,java,2 joins,1,measured,546,547.8,Java Streams,4.5
+1000000,java,2 joins,1,measured,544,546.2,Java Streams,4.5
+1000000,java,join,1,measured,446,448.0,Java Streams,4.5
+1000000,java,filter,1,measured,290,291.6,Java Streams,4.5
+1000000,java,group,1,measured,376,378.2,Java Streams,4.5
+1000000,java,group,1,planning only,,5.5,,
+1000000,java,filter,1,planning only,,3.9,,
+1000000,java,join,1,planning only,,5.4,,
+1000000,java,2 joins,1,planning only,,6.2,,
+1000000,java,group,1,planning only,,5.3,,
+1000000,java,filter,1,planning only,,3.9,,
+1000000,java,join,1,planning only,,4.6,,
+1000000,java,2 joins,1,planning only,,5.5,,
+1000000,java,group,1,planning only,,3.4,,
+1000000,java,filter,1,planning only,,3.3,,
+1000000,java,join,1,planning only,,4.1,,
+1000000,java,2 joins,1,planning only,,5.1,,
+1000000,wayang without flink,filter,2,first,351,366.7,Java Streams,4.5
+1000000,wayang without flink,join,2,warmup,483,485.8,Java Streams,4.5
+1000000,wayang without flink,2 joins,2,warmup,528,530.4,Java Streams,4.5
+1000000,wayang without flink,join,2,warmup,408,409.7,Java Streams,4.5
+1000000,wayang without flink,group,2,warmup,327,329.0,Java Streams,4.5
+1000000,wayang without flink,2 joins,2,warmup,517,518.7,Java Streams,4.5
+1000000,wayang without flink,filter,2,warmup,185,186.8,Java Streams,4.5
+1000000,wayang without flink,group,2,warmup,326,328.3,Java Streams,4.5
+1000000,wayang without flink,join,2,warmup,399,401.0,Java Streams,4.5
+1000000,wayang without flink,filter,2,warmup,181,183.0,Java Streams,4.5
+1000000,wayang without flink,2 joins,2,warmup,513,515.4,Java Streams,4.5
+1000000,wayang without flink,group,2,warmup,324,326.2,Java Streams,4.5
+1000000,wayang without flink,group,2,measured,325,327.3,Java Streams,4.5
+1000000,wayang without flink,filter,2,measured,179,181.2,Java Streams,4.6
+1000000,wayang without flink,2 joins,2,measured,511,512.9,Java Streams,4.6
+1000000,wayang without flink,2 joins,2,measured,517,519.3,Java Streams,4.6
+1000000,wayang without flink,filter,2,measured,186,188.5,Java Streams,4.6
+1000000,wayang without flink,filter,2,measured,185,187.2,Java Streams,4.6
+1000000,wayang without flink,join,2,measured,401,403.5,Java Streams,4.6
+1000000,wayang without flink,2 joins,2,measured,523,525.2,Java Streams,4.6
+1000000,wayang without flink,group,2,measured,328,330.3,Java Streams,4.6
+1000000,wayang without flink,group,2,measured,327,329.4,Java Streams,4.6
+1000000,wayang without flink,join,2,measured,403,404.7,Java Streams,4.6
+1000000,wayang without flink,join,2,measured,406,407.9,Java Streams,4.6
+1000000,wayang without flink,group,2,planning only,,12.5,,
+1000000,wayang without flink,filter,2,planning only,,11.9,,
+1000000,wayang without flink,join,2,planning only,,21.3,,
+1000000,wayang without flink,2 joins,2,planning only,,33.0,,
+1000000,wayang without flink,group,2,planning only,,12.9,,
+1000000,wayang without flink,filter,2,planning only,,12.3,,
+1000000,wayang without flink,join,2,planning only,,26.5,,
+1000000,wayang without flink,2 joins,2,planning only,,37.8,,
+1000000,wayang without flink,group,2,planning only,,13.6,,
+1000000,wayang without flink,filter,2,planning only,,14.1,,
+1000000,wayang without flink,join,2,planning only,,27.9,,
+1000000,wayang without flink,2 joins,2,planning only,,42.0,,
+1000000,flink,filter,2,first,1586,1605.9,Apache Flink,4.5
+1000000,flink,filter,2,warmup,620,623.4,Apache Flink,4.5
+1000000,flink,group,2,warmup,1081,1083.5,Apache Flink,4.5
+1000000,flink,2 joins,2,warmup,2035,2038.2,Apache Flink,4.9
+1000000,flink,join,2,warmup,1229,1232.2,Apache Flink,4.9
+1000000,flink,2 joins,2,warmup,1637,1639.8,Apache Flink,4.9
+1000000,flink,filter,2,warmup,429,431.7,Apache Flink,4.9
+1000000,flink,join,2,warmup,1242,1244.5,Apache Flink,4.9
+1000000,flink,join,2,warmup,1225,1227.8,Apache Flink,6.2
+1000000,flink,group,2,warmup,881,883.6,Apache Flink,6.2
+1000000,flink,2 joins,2,warmup,1736,1738.7,Apache Flink,6.2
+1000000,flink,group,2,warmup,871,873.5,Apache Flink,6.2
+1000000,flink,2 joins,2,measured,1641,1643.1,Apache Flink,6.5
+1000000,flink,filter,2,measured,421,423.9,Apache Flink,6.5
+1000000,flink,group,2,measured,884,886.4,Apache Flink,6.5
+1000000,flink,filter,2,measured,441,444.0,Apache Flink,6.5
+1000000,flink,join,2,measured,1203,1206.1,Apache Flink,6.5
+1000000,flink,join,2,measured,1192,1194.3,Apache Flink,6.8
+1000000,flink,filter,2,measured,487,489.4,Apache Flink,6.8
+1000000,flink,2 joins,2,measured,1614,1616.8,Apache Flink,6.8
+1000000,flink,group,2,measured,857,859.3,Apache Flink,6.8
+1000000,flink,join,2,measured,1192,1194.6,Apache Flink,6.8
+1000000,flink,2 joins,2,measured,1619,1621.0,Apache Flink,7.5
+1000000,flink,group,2,measured,888,890.7,Apache Flink,7.5
+1000000,flink,group,2,planning only,,6.4,,
+1000000,flink,filter,2,planning only,,4.2,,
+1000000,flink,join,2,planning only,,5.0,,
+1000000,flink,2 joins,2,planning only,,6.5,,
+1000000,flink,group,2,planning only,,4.4,,
+1000000,flink,filter,2,planning only,,3.9,,
+1000000,flink,join,2,planning only,,5.6,,
+1000000,flink,2 joins,2,planning only,,5.7,,
+1000000,flink,group,2,planning only,,4.3,,
+1000000,flink,filter,2,planning only,,3.8,,
+1000000,flink,join,2,planning only,,5.1,,
+1000000,flink,2 joins,2,planning only,,5.2,,
+1000000,wayang,group,2,first,3554,3568.9,Apache Flink + Java Streams,7.2
+1000000,wayang,2 joins,2,warmup,2562,2565.0,Apache Flink + Java Streams,7.2
+1000000,wayang,filter,2,warmup,1901,1903.9,Apache Flink + Java Streams,6.7
+1000000,wayang,join,2,warmup,2317,2318.8,Java Streams + Apache Flink,6.7
+1000000,wayang,filter,2,warmup,1954,1955.7,Apache Flink + Java Streams,6.7
+1000000,wayang,join,2,warmup,2330,2332.5,Java Streams + Apache Flink,6.6
+1000000,wayang,2 joins,2,warmup,2488,2490.6,Apache Flink + Java Streams,6.6
+1000000,wayang,group,2,warmup,2162,2164.1,Apache Flink + Java Streams,6.1
+1000000,wayang,filter,2,warmup,2060,2067.9,Apache Flink + Java Streams,6.1
+1000000,wayang,2 joins,2,warmup,2676,2679.3,Apache Flink + Java Streams,5.7
+1000000,wayang,join,2,warmup,2346,2347.9,Apache Flink + Java Streams,5.7
+1000000,wayang,group,2,warmup,2240,2242.7,Apache Flink + Java Streams,5.4
+1000000,wayang,filter,2,measured,2028,2030.1,Apache Flink + Java Streams,5.4
+1000000,wayang,filter,2,measured,2386,2387.8,Apache Flink + Java Streams,5.0
+1000000,wayang,join,2,measured,2492,2494.0,Apache Flink + Java Streams,5.0
+1000000,wayang,group,2,measured,2420,2422.1,Apache Flink + Java Streams,4.9
+1000000,wayang,2 joins,2,measured,3050,3062.9,Java Streams + Apache Flink,4.9
+1000000,wayang,group,2,measured,2364,2368.4,Apache Flink + Java Streams,4.6
+1000000,wayang,2 joins,2,measured,2832,2834.2,Apache Flink + Java Streams,4.6
+1000000,wayang,2 joins,2,measured,3055,3057.5,Apache Flink + Java Streams,5.1
+1000000,wayang,join,2,measured,2688,2690.2,Apache Flink + Java Streams,5.1
+1000000,wayang,join,2,measured,2707,2709.3,Java Streams + Apache Flink,4.8
+1000000,wayang,group,2,measured,2359,2362.2,Apache Flink + Java Streams,4.8
+1000000,wayang,filter,2,measured,2210,2212.9,Apache Flink + Java Streams,5.0
+1000000,wayang,group,2,planning only,,312.3,,
+1000000,wayang,filter,2,planning only,,338.0,,
+1000000,wayang,join,2,planning only,,648.0,,
+1000000,wayang,2 joins,2,planning only,,1015.8,,
+1000000,wayang,group,2,planning only,,324.4,,
+1000000,wayang,filter,2,planning only,,329.8,,
+1000000,wayang,join,2,planning only,,685.1,,
+1000000,wayang,2 joins,2,planning only,,1134.2,,
+1000000,wayang,group,2,planning only,,364.9,,
+1000000,wayang,filter,2,planning only,,373.9,,
+1000000,wayang,join,2,planning only,,813.9,,
+1000000,wayang,2 joins,2,planning only,,1319.0,,
+1000000,java,2 joins,2,first,687,703.3,Java Streams,4.5
+1000000,java,group,2,warmup,379,381.5,Java Streams,4.5
+1000000,java,2 joins,2,warmup,499,501.0,Java Streams,4.5
+1000000,java,filter,2,warmup,213,217.9,Java Streams,4.5
+1000000,java,join,2,warmup,378,379.9,Java Streams,4.5
+1000000,java,join,2,warmup,385,386.7,Java Streams,4.5
+1000000,java,group,2,warmup,319,321.4,Java Streams,4.5
+1000000,java,join,2,warmup,377,379.0,Java Streams,4.5
+1000000,java,group,2,warmup,314,316.0,Java Streams,4.5
+1000000,java,filter,2,warmup,213,214.6,Java Streams,4.5
+1000000,java,filter,2,warmup,211,213.3,Java Streams,4.5
+1000000,java,2 joins,2,warmup,464,466.0,Java Streams,4.5
+1000000,java,filter,2,measured,209,211.1,Java Streams,4.5
+1000000,java,2 joins,2,measured,468,469.8,Java Streams,5.2
+1000000,java,join,2,measured,399,401.4,Java Streams,5.2
+1000000,java,filter,2,measured,213,216.1,Java Streams,5.2
+1000000,java,2 joins,2,measured,481,483.4,Java Streams,5.2
+1000000,java,join,2,measured,384,386.4,Java Streams,5.2
+1000000,java,group,2,measured,312,314.4,Java Streams,5.2
+1000000,java,2 joins,2,measured,462,464.2,Java Streams,5.2
+1000000,java,group,2,measured,323,325.3,Java Streams,5.2
+1000000,java,filter,2,measured,224,226.1,Java Streams,5.2
+1000000,java,join,2,measured,376,377.6,Java Streams,5.2
+1000000,java,group,2,measured,317,319.2,Java Streams,5.2
+1000000,java,group,2,planning only,,5.1,,
+1000000,java,filter,2,planning only,,4.2,,
+1000000,java,join,2,planning only,,6.0,,
+1000000,java,2 joins,2,planning only,,6.9,,
+1000000,java,group,2,planning only,,3.9,,
+1000000,java,filter,2,planning only,,5.0,,
+1000000,java,join,2,planning only,,5.8,,
+1000000,java,2 joins,2,planning only,,7.2,,
+1000000,java,group,2,planning only,,4.2,,
+1000000,java,filter,2,planning only,,4.6,,
+1000000,java,join,2,planning only,,6.0,,
+1000000,java,2 joins,2,planning only,,6.3,,
+1000000,spark,group,2,first,2088,2096.5,Apache Spark,5.2
+1000000,spark,filter,2,warmup,251,253.2,Apache Spark,5.2
+1000000,spark,2 joins,2,warmup,2146,2148.7,Apache Spark,5.2
+1000000,spark,join,2,warmup,842,845.0,Apache Spark,5.2
+1000000,spark,2 joins,2,warmup,1680,1683.0,Apache Spark,5.1
+1000000,spark,filter,2,warmup,200,201.6,Apache Spark,5.1
+1000000,spark,filter,2,warmup,193,195.4,Apache Spark,5.1
+1000000,spark,join,2,warmup,826,828.9,Apache Spark,5.1
+1000000,spark,join,2,warmup,743,745.3,Apache Spark,5.1
+1000000,spark,2 joins,2,warmup,1538,1540.3,Apache Spark,5.1
+1000000,spark,group,2,warmup,302,303.8,Apache Spark,5.2
+1000000,spark,group,2,warmup,343,345.4,Apache Spark,5.2
+1000000,spark,filter,2,measured,184,185.9,Apache Spark,5.2
+1000000,spark,2 joins,2,measured,1677,1679.1,Apache Spark,5.2
+1000000,spark,group,2,measured,324,325.8,Apache Spark,5.2
+1000000,spark,join,2,measured,767,769.0,Apache Spark,5.2
+1000000,spark,join,2,measured,774,776.0,Apache Spark,5.2
+1000000,spark,2 joins,2,measured,1701,1702.9,Apache Spark,5.5
+1000000,spark,group,2,measured,325,327.8,Apache Spark,5.5
+1000000,spark,join,2,measured,723,725.3,Apache Spark,5.5
+1000000,spark,2 joins,2,measured,1659,1661.5,Apache Spark,5.5
+1000000,spark,filter,2,measured,202,203.6,Apache Spark,5.5
+1000000,spark,group,2,measured,305,307.1,Apache Spark,5.5
+1000000,spark,filter,2,measured,182,184.0,Apache Spark,5.5
+1000000,spark,group,2,planning only,,6.3,,
+1000000,spark,filter,2,planning only,,4.0,,
+1000000,spark,join,2,planning only,,5.3,,
+1000000,spark,2 joins,2,planning only,,7.0,,
+1000000,spark,group,2,planning only,,4.3,,
+1000000,spark,filter,2,planning only,,5.0,,
+1000000,spark,join,2,planning only,,6.0,,
+1000000,spark,2 joins,2,planning only,,7.0,,
+1000000,spark,group,2,planning only,,4.3,,
+1000000,spark,filter,2,planning only,,4.5,,
+1000000,spark,join,2,planning only,,5.2,,
+1000000,spark,2 joins,2,planning only,,6.8,,
+1000000,wayang without flink,group,3,first,501,517.7,Java Streams,5.5
+1000000,wayang without flink,2 joins,3,warmup,595,598.1,Java Streams,5.5
+1000000,wayang without flink,filter,3,warmup,202,204.5,Java Streams,5.5
+1000000,wayang without flink,2 joins,3,warmup,538,540.0,Java Streams,5.5
+1000000,wayang without flink,group,3,warmup,324,326.5,Java Streams,5.5
+1000000,wayang without flink,join,3,warmup,408,410.1,Java Streams,5.5
+1000000,wayang without flink,join,3,warmup,419,422.1,Java Streams,5.5
+1000000,wayang without flink,filter,3,warmup,198,200.5,Java Streams,5.5
+1000000,wayang without flink,group,3,warmup,324,326.5,Java Streams,5.5
+1000000,wayang without flink,2 joins,3,warmup,520,522.5,Java Streams,5.5
+1000000,wayang without flink,join,3,warmup,407,409.5,Java Streams,5.5
+1000000,wayang without flink,filter,3,warmup,185,187.5,Java Streams,5.5
+1000000,wayang without flink,filter,3,measured,183,185.2,Java Streams,5.1
+1000000,wayang without flink,filter,3,measured,182,184.0,Java Streams,5.1
+1000000,wayang without flink,2 joins,3,measured,482,484.2,Java Streams,5.1
+1000000,wayang without flink,group,3,measured,303,304.7,Java Streams,5.1
+1000000,wayang without flink,2 joins,3,measured,487,489.6,Java Streams,5.1
+1000000,wayang without flink,join,3,measured,378,380.4,Java Streams,5.1
+1000000,wayang without flink,join,3,measured,384,386.2,Java Streams,5.1
+1000000,wayang without flink,group,3,measured,333,335.5,Java Streams,5.1
+1000000,wayang without flink,group,3,measured,308,309.9,Java Streams,5.1
+1000000,wayang without flink,2 joins,3,measured,486,487.8,Java Streams,5.1
+1000000,wayang without flink,join,3,measured,381,382.8,Java Streams,5.1
+1000000,wayang without flink,filter,3,measured,183,184.8,Java Streams,5.1
+1000000,wayang without flink,group,3,planning only,,12.6,,
+1000000,wayang without flink,filter,3,planning only,,12.3,,
+1000000,wayang without flink,join,3,planning only,,21.9,,
+1000000,wayang without flink,2 joins,3,planning only,,33.9,,
+1000000,wayang without flink,group,3,planning only,,12.7,,
+1000000,wayang without flink,filter,3,planning only,,13.2,,
+1000000,wayang without flink,join,3,planning only,,23.1,,
+1000000,wayang without flink,2 joins,3,planning only,,41.1,,
+1000000,wayang without flink,group,3,planning only,,13.7,,
+1000000,wayang without flink,filter,3,planning only,,15.1,,
+1000000,wayang without flink,join,3,planning only,,26.4,,
+1000000,wayang without flink,2 joins,3,planning only,,40.6,,
+1000000,spark,2 joins,3,first,3161,3170.7,Apache Spark,5.0
+1000000,spark,join,3,warmup,792,794.0,Apache Spark,5.0
+1000000,spark,2 joins,3,warmup,1539,1541.7,Apache Spark,4.9
+1000000,spark,2 joins,3,warmup,1556,1557.8,Apache Spark,4.9
+1000000,spark,group,3,warmup,307,309.0,Apache Spark,4.9
+1000000,spark,group,3,warmup,301,303.0,Apache Spark,4.9
+1000000,spark,filter,3,warmup,224,226.5,Apache Spark,4.9
+1000000,spark,join,3,warmup,797,798.8,Apache Spark,4.9
+1000000,spark,join,3,warmup,769,771.2,Apache Spark,4.9
+1000000,spark,filter,3,warmup,209,211.6,Apache Spark,4.9
+1000000,spark,filter,3,warmup,232,234.8,Apache Spark,4.9
+1000000,spark,group,3,warmup,322,324.6,Apache Spark,4.7
+1000000,spark,filter,3,measured,207,209.5,Apache Spark,4.7
+1000000,spark,2 joins,3,measured,1619,1621.2,Apache Spark,4.7
+1000000,spark,2 joins,3,measured,1537,1539.0,Apache Spark,4.7
+1000000,spark,group,3,measured,305,307.0,Apache Spark,4.7
+1000000,spark,2 joins,3,measured,1541,1542.8,Apache Spark,4.4
+1000000,spark,group,3,measured,287,288.6,Apache Spark,4.4
+1000000,spark,join,3,measured,715,717.0,Apache Spark,4.4
+1000000,spark,join,3,measured,771,772.7,Apache Spark,4.4
+1000000,spark,filter,3,measured,195,197.3,Apache Spark,4.4
+1000000,spark,filter,3,measured,196,198.1,Apache Spark,4.4
+1000000,spark,group,3,measured,305,307.1,Apache Spark,4.4
+1000000,spark,join,3,measured,741,742.9,Apache Spark,4.4
+1000000,spark,group,3,planning only,,5.7,,
+1000000,spark,filter,3,planning only,,3.6,,
+1000000,spark,join,3,planning only,,4.7,,
+1000000,spark,2 joins,3,planning only,,6.1,,
+1000000,spark,group,3,planning only,,3.8,,
+1000000,spark,filter,3,planning only,,3.6,,
+1000000,spark,join,3,planning only,,4.6,,
+1000000,spark,2 joins,3,planning only,,5.6,,
+1000000,spark,group,3,planning only,,3.6,,
+1000000,spark,filter,3,planning only,,3.4,,
+1000000,spark,join,3,planning only,,4.4,,
+1000000,spark,2 joins,3,planning only,,4.9,,
+1000000,java,group,3,first,464,479.3,Java Streams,4.4
+1000000,java,group,3,warmup,335,336.9,Java Streams,4.1
+1000000,java,2 joins,3,warmup,510,512.6,Java Streams,4.1
+1000000,java,group,3,warmup,327,330.3,Java Streams,4.1
+1000000,java,join,3,warmup,377,379.0,Java Streams,4.1
+1000000,java,2 joins,3,warmup,496,498.5,Java Streams,4.1
+1000000,java,2 joins,3,warmup,469,471.1,Java Streams,4.1
+1000000,java,filter,3,warmup,191,193.8,Java Streams,4.1
+1000000,java,filter,3,warmup,174,176.4,Java Streams,4.1
+1000000,java,join,3,warmup,394,396.2,Java Streams,4.1
+1000000,java,filter,3,warmup,168,170.3,Java Streams,4.1
+1000000,java,join,3,warmup,367,369.2,Java Streams,4.1
+1000000,java,filter,3,measured,183,185.1,Java Streams,4.1
+1000000,java,2 joins,3,measured,473,475.3,Java Streams,4.1
+1000000,java,2 joins,3,measured,474,476.2,Java Streams,4.1
+1000000,java,group,3,measured,312,314.1,Java Streams,4.1
+1000000,java,join,3,measured,369,371.1,Java Streams,3.9
+1000000,java,2 joins,3,measured,473,475.3,Java Streams,3.9
+1000000,java,group,3,measured,294,296.3,Java Streams,3.9
+1000000,java,join,3,measured,362,364.3,Java Streams,3.9
+1000000,java,join,3,measured,387,388.7,Java Streams,3.9
+1000000,java,group,3,measured,318,320.4,Java Streams,3.9
+1000000,java,filter,3,measured,177,179.2,Java Streams,3.9
+1000000,java,filter,3,measured,172,173.7,Java Streams,3.9
+1000000,java,group,3,planning only,,5.2,,
+1000000,java,filter,3,planning only,,4.1,,
+1000000,java,join,3,planning only,,6.5,,
+1000000,java,2 joins,3,planning only,,7.0,,
+1000000,java,group,3,planning only,,4.4,,
+1000000,java,filter,3,planning only,,6.0,,
+1000000,java,join,3,planning only,,6.6,,
+1000000,java,2 joins,3,planning only,,6.6,,
+1000000,java,group,3,planning only,,4.7,,
+1000000,java,filter,3,planning only,,5.3,,
+1000000,java,join,3,planning only,,5.7,,
+1000000,java,2 joins,3,planning only,,5.7,,
+1000000,wayang,group,3,first,4134,4151.1,Apache Flink + Java Streams,4.4
+1000000,wayang,filter,3,warmup,2151,2153.5,Apache Flink + Java Streams,4.4
+1000000,wayang,group,3,warmup,2241,2242.8,Apache Flink + Java Streams,4.9
+1000000,wayang,filter,3,warmup,2009,2011.7,Apache Flink + Java Streams,4.9
+1000000,wayang,join,3,warmup,2337,2339.6,Java Streams + Apache Flink,4.6
+1000000,wayang,2 joins,3,warmup,2578,2580.8,Java Streams + Apache Flink,4.6
+1000000,wayang,2 joins,3,warmup,2647,2649.8,Java Streams + Apache Flink,4.3
+1000000,wayang,group,3,warmup,2180,2182.8,Apache Flink + Java Streams,4.3
+1000000,wayang,join,3,warmup,2373,2375.1,Java Streams + Apache Flink,4.1
+1000000,wayang,2 joins,3,warmup,2637,2639.5,Java Streams + Apache Flink,4.1
+1000000,wayang,join,3,warmup,2372,2374.6,Java Streams + Apache Flink,4.1
+1000000,wayang,filter,3,warmup,2964,2973.5,Apache Flink + Java Streams,4.1
+1000000,wayang,group,3,measured,2416,2419.4,Apache Flink + Java Streams,4.2
+1000000,wayang,join,3,measured,2474,2476.6,Apache Flink + Java Streams,4.2
+1000000,wayang,filter,3,measured,2239,2242.9,Apache Flink + Java Streams,4.6
+1000000,wayang,group,3,measured,2354,2357.0,Apache Flink + Java Streams,4.6
+1000000,wayang,2 joins,3,measured,2790,2794.5,Apache Flink + Java Streams,4.7
+1000000,wayang,filter,3,measured,2190,2198.1,Apache Flink + Java Streams,4.7
+1000000,wayang,2 joins,3,measured,2999,3003.7,Apache Flink + Java Streams,4.7
+1000000,wayang,filter,3,measured,2206,2208.3,Apache Flink + Java Streams,4.7
+1000000,wayang,join,3,measured,2615,2618.3,Apache Flink + Java Streams,4.4
+1000000,wayang,2 joins,3,measured,3128,3130.9,Java Streams + Apache Flink,4.4
+1000000,wayang,join,3,measured,2710,2712.3,Apache Flink + Java Streams,4.4
+1000000,wayang,group,3,measured,2507,2509.6,Apache Flink + Java Streams,4.4
+1000000,wayang,group,3,planning only,,302.6,,
+1000000,wayang,filter,3,planning only,,315.7,,
+1000000,wayang,join,3,planning only,,622.7,,
+1000000,wayang,2 joins,3,planning only,,1005.4,,
+1000000,wayang,group,3,planning only,,344.9,,
+1000000,wayang,filter,3,planning only,,352.1,,
+1000000,wayang,join,3,planning only,,690.8,,
+1000000,wayang,2 joins,3,planning only,,1142.2,,
+1000000,wayang,group,3,planning only,,384.1,,
+1000000,wayang,filter,3,planning only,,399.2,,
+1000000,wayang,join,3,planning only,,808.2,,
+1000000,wayang,2 joins,3,planning only,,1360.9,,
+1000000,flink,2 joins,3,first,3669,3690.1,Apache Flink,4.9
+1000000,flink,join,3,warmup,1434,1438.0,Apache Flink,4.9
+1000000,flink,filter,3,warmup,520,525.3,Apache Flink,4.9
+1000000,flink,group,3,warmup,1020,1022.9,Apache Flink,4.9
+1000000,flink,join,3,warmup,1430,1433.2,Apache Flink,4.9
+1000000,flink,group,3,warmup,982,985.3,Apache Flink,4.9
+1000000,flink,filter,3,warmup,471,473.5,Apache Flink,4.9
+1000000,flink,join,3,warmup,1346,1348.6,Apache Flink,4.9
+1000000,flink,group,3,warmup,1003,1005.8,Apache Flink,4.9
+1000000,flink,2 joins,3,warmup,1821,1823.6,Apache Flink,4.7
+1000000,flink,filter,3,warmup,539,541.7,Apache Flink,4.7
+1000000,flink,2 joins,3,warmup,1745,1748.6,Apache Flink,4.7
+1000000,flink,filter,3,measured,466,468.1,Apache Flink,4.7
+1000000,flink,filter,3,measured,462,464.8,Apache Flink,4.7
+1000000,flink,2 joins,3,measured,1739,1742.0,Apache Flink,4.6
+1000000,flink,filter,3,measured,479,481.6,Apache Flink,4.6
+1000000,flink,2 joins,3,measured,1756,1759.0,Apache Flink,4.6
+1000000,flink,2 joins,3,measured,1815,1817.5,Apache Flink,6.3
+1000000,flink,group,3,measured,1140,1142.9,Apache Flink,6.3
+1000000,flink,group,3,measured,1081,1084.2,Apache Flink,6.3
+1000000,flink,join,3,measured,1372,1374.8,Apache Flink,6.3
+1000000,flink,group,3,measured,1041,1043.2,Apache Flink,7.3
+1000000,flink,join,3,measured,1356,1358.6,Apache Flink,7.3
+1000000,flink,join,3,measured,1289,1291.8,Apache Flink,7.3
+1000000,flink,group,3,planning only,,7.3,,
+1000000,flink,filter,3,planning only,,5.9,,
+1000000,flink,join,3,planning only,,6.0,,
+1000000,flink,2 joins,3,planning only,,6.9,,
+1000000,flink,group,3,planning only,,4.5,,
+1000000,flink,filter,3,planning only,,5.0,,
+1000000,flink,join,3,planning only,,5.6,,
+1000000,flink,2 joins,3,planning only,,7.5,,
+1000000,flink,group,3,planning only,,5.4,,
+1000000,flink,filter,3,planning only,,4.8,,
+1000000,flink,join,3,planning only,,5.1,,
+1000000,flink,2 joins,3,planning only,,5.6,,

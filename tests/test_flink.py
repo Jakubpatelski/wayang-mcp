@@ -17,7 +17,9 @@ from mcp import Client, StdioServerParameters
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "server"))
-from server import ADD_OPENS, find_java  # noqa: E402  (the import needs the line above)
+sys.path.insert(0, str(HERE))
+from server import ADD_OPENS, find_java  # noqa: E402  (these imports need the lines above)
+from test_privacy import one_person_with_many_rows  # noqa: E402
 
 # test_server.py starts its own runs at the bottom when it is imported, so take only what is above them.
 # This way its check() is used exactly as it is, without a copy that could become different.
@@ -88,5 +90,9 @@ for platforms, mode in ((["flink"], "auto"), (["java", "spark", "flink"], "auto"
 print("Flink, Spark and Java by turns in one process")
 one_process(classpath)
 asyncio.run(failure_is_an_error(classpath))
+print("Noise mode on Flink")
+with tempfile.TemporaryDirectory() as folder:
+    demo(folder, ["flink"])
+    asyncio.run(one_person_with_many_rows(folder, ["flink"]))
 asyncio.run(works_without_flink(classpath))
 print("flink: all checks passed")

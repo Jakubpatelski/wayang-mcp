@@ -153,25 +153,32 @@ final class Privacy {
         for (Iterator<Map.Entry<String, JsonNode>> i = node.fields(); i.hasNext(); ) {
             Map.Entry<String, JsonNode> field = i.next();
             JsonNode v = field.getValue();
-            boolean unused = v.isNull() || (v.isContainerNode() && v.isEmpty());
+            // The server also sends the fields that the model did not use: as null, empty or false.
+            boolean unused = v.isNull() || (v.isBoolean() && !v.asBoolean()) || (v.isContainerNode() && v.isEmpty());
             if (!unused && !known.contains(field.getKey())) throw unsupported("'" + field.getKey() + "'");
         }
     }
 
+    /** For things that cannot be recognised by their field name, such as the bucket in "age:10". */
+    void refuseInNoiseMode(String what) {
+        if (this.noise) throw unsupported(what);
+    }
+
     private static UserError unsupported(String what) {
-        return new UserError("Policy: " + what + " is not available while answers are protected with noise.");
+        return new UserError("Policy: " + what + " is not available in this privacy mode.");
     }
 
     /** Whether any dataset in the query is about people and needs noise. */
     static boolean protects(Query q) {
-        return q.main.protection != null || (q.joined != null && q.joined.protection != null);
+        return !charged(q).isEmpty();
     }
 
     /** The datasets this query must pay for: budget key -> name. The same file under two names pays once. */
     static Map<String, String> charged(Query q) {
         Map<String, String> datasets = new LinkedHashMap<>();
-        for (Catalog.Dataset d : new Catalog.Dataset[]{q.main, q.joined}) {
-            if (d != null && d.protection != null) datasets.putIfAbsent(d.protection.budgetKey, d.name);
+        for (int i = 0; i <= q.joins.size(); i++) {
+            Catalog.Dataset d = q.source(i);
+            if (d.protection != null) datasets.putIfAbsent(d.protection.budgetKey, d.name);
         }
         return datasets;
     }
@@ -180,12 +187,13 @@ final class Privacy {
     static void checkProtected(Query q) {
         if (q.main.protection == null) {
             // One person in a lookup table could be behind any number of rows of the main dataset.
-            throw new UserError("Policy: '" + q.joined.name + "' is about people, so use it as the main dataset, not as the lookup.");
+            throw new UserError("Policy: a dataset about people must be the main dataset, not only a lookup dataset.");
         }
-        if (q.joined != null && q.joined.protection != null) {
+        for (Query.Join j : q.joins) {
+            if (j.dataset.protection == null) continue;
             // Matched on the person, every joined row is about one person, and the limits per person still hold.
-            boolean samePerson = q.main.subject != null && q.joined.subject != null
-                    && q.leftKey == q.main.subject.index && q.rightKey == q.joined.subject.index;
+            boolean samePerson = q.main.subject != null && j.dataset.subject != null && j.left.source == 0
+                    && j.left.index == q.main.subject.index && j.rightKey == j.dataset.subject.index;
             if (!samePerson) throw new UserError("Policy: two datasets about people can only be joined on the person.");
         }
         for (Query.Aggregate a : q.aggregates) {

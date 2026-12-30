@@ -202,7 +202,7 @@ final class NoisyQuery {
         for (Query.Filter f : q.filters) filters.add(json(Arrays.asList(f.ref.label, f.op, f.values)));
         Collections.sort(filters);
         List<Object> all = new ArrayList<>(Arrays.asList(q.main.name, fileState(q.main), filters, q.groupBy.size(), q.labels()));
-        if (q.joined != null) all.addAll(Arrays.asList(q.joined.name, fileState(q.joined), q.leftKey, q.rightKey));
+        for (Query.Join j : q.joins) all.addAll(Arrays.asList(j.dataset.name, fileState(j.dataset), j.left.label, j.rightKey));
         return json(all);
     }
 

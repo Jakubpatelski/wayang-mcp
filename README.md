@@ -51,6 +51,8 @@ You need Java 17, Python 3.11+ and Git. These commands are for macOS and Linux.
    ```bash
    export WAYANG_MCP_CLASSPATH="$PWD/engine/target/classes:$PWD/engine/target/lib/*"
    .venv/bin/python tests/test_server.py
+   .venv/bin/python tests/test_analysis.py
+   .venv/bin/python tests/test_privacy.py
    ```
 
    Lines such as `Tool 'run_query' failed: ... Policy` are expected: the tests check that forbidden queries are refused.
@@ -114,6 +116,84 @@ up on GitHub, and point `WAYANG_MCP_CATALOG` to it. Each column has an `access` 
 Set `subject` to the column that identifies a person. Groups with fewer than `min_group_size` different people are
 left out. Without `subject`, every row counts as a different person, which is unsafe if people appear in several rows.
 
+## What the model can ask
+
+- **Joins:** up to three lookup datasets in one query (`joins`), also as a chain such as employees → departments →
+  regions. The lookup key must be unique, so no person's row is ever repeated.
+- **Buckets:** group a date by `date:year`, `date:quarter` or `date:month`, and a number by a width, such as `age:10`.
+  Dates must be text like `2024-03-31`; a time after it is ignored. The column must be `public`.
+- **Trends:** `trend: true` adds the first and last value, the slope and the average change per bucket. They are
+  calculated only from the rows in the same answer.
+- **Clusters (off by default):** the `find_groups` tool finds groups of similar people with k-means. Switch it on with
+  `"features": ["clustering"]` at the top level of `catalog.json` and restart the server. It accepts only `public`
+  number columns, and returns only rounded group sizes and averages. A person with several rows counts once, at their
+  average. The loop runs on Java Streams and Spark; Wayang's own `KMeansOperator` runs only on Spark.
+
+With `"privacy": "noise"` (below), several joins, buckets, trends and clusters are refused.
+
+## Privacy modes
+
+`"privacy"` in the `policy` part of the catalog (or the first question on the settings page) chooses the mode:
+
+- **`"threshold"`** (default): answers are exact and small groups are left out. Someone can still compare answers: the
+  total salary of everybody minus the total of each department shown is the exact total of a hidden department.
+- **`"noise"`**: every answer about people gets random noise, and there is a limit on how much can be asked. This is
+  *differential privacy*: adding or removing one person changes the chance of any answer only a little.
+  Try it with `demo/catalog-noise.json`.
+
+```json
+"policy": { "min_group_size": 5, "max_rows": 100, "privacy": "noise", "epsilon_per_query": 0.5, "epsilon_budget": 10 }
+```
+
+*Epsilon* says how much an answer may reveal about one person: lower means more noise. These defaults allow 20 questions
+per dataset. Averages over hundreds of people stay useful. Groups of fewer than about 30 to 90 people are left out, and
+more aggregates in one question mean more noise. A total epsilon of 10 is a weak promise on paper; use 1 to 5 if the
+data matters.
+
+**What noise mode needs.** The server does not start if something is missing.
+
+| Setting | Meaning |
+|---|---|
+| `"subject": "id"` on a dataset | The column that identifies a person. Rows without a person are left out |
+| or `"one_row_per_person": true` | There is no such column, but nobody has two rows. This is your promise; it is not checked |
+| or `"about_people": false` | Not about people: answers stay exact, the usual rules apply, and there is no budget |
+| `"lower"`, `"upper"` on a column | Lowest and highest plausible value. Required for `aggregate` number columns; a `public` number column without them cannot be summed or averaged. Use general knowledge, not the data: bounds taken from the data leak it |
+| `"max_rows_per_person"` (default 1) | One person counts for at most this many rows in a group. Someone with more rows is scaled down, so with 1, `count` counts people |
+| `"max_groups_per_person"` (default 1) | One person counts in at most this many groups, chosen at random |
+
+**How it works.** For each person, Wayang moves values inside the bounds and applies the two limits. Then the engine adds
+noise that is large enough to hide the largest possible person. A group is shown only if its *noisy* number of people is
+large enough. Rows, margins and averages are calculated from noisy numbers only.
+
+**What `public` means here.** The model may filter and group by the column, and sees a value once enough people share it.
+Counts and sums of public columns are noisy too, and `min` and `max` are refused, because they are one person's value.
+
+**The guarantee.** One question on a dataset is (0.5, 0.000001)-differentially private for adding or removing one person
+with all their rows; twenty questions together are (10, 0.00002). It assumes that `subject` really identifies people and
+that the bounds and the promises above do not come from the data. It is per dataset: somebody who is in two datasets can
+lose the budget of both.
+
+**What it does not cover.**
+
+- How long an answer takes, and whether a query fails or times out, can still say a little about the data.
+- An AI app that can read or write files can read the data and the budget file itself. Keep both out of its reach.
+- A copy of a data file has its own budget, and changing the data does not give a new one.
+- Switching back to `"threshold"` gives exact answers again, without a budget.
+- The noise uses exact whole-number arithmetic and a secure random source, because the simple method with decimal numbers
+  is known to leak. The code has not been checked by an expert.
+
+### Reset the budget
+
+`privacy-budget.json`, next to the catalog, says how much of each dataset's budget is used. It survives restarts, and no
+MCP tool can change it. To see or reset it, run this yourself in a terminal, with the path of your catalog:
+
+```bash
+java -cp "$WAYANG_MCP_CLASSPATH" io.github.jakubpatelski.wayangmcp.Budget demo/catalog-noise.json
+```
+
+If you use the desktop extension, close Claude and delete `privacy-budget.json` in your data folder; that resets all
+datasets. Every reset weakens the guarantee: old and new answers together reveal more than either does alone.
+
 ## Where things are
 
 | File | Job |
@@ -125,15 +205,22 @@ left out. Without `subject`, every row counts as a different person, which is un
 | `engine/.../Planner.java` | Builds the Wayang plan |
 | `engine/.../Engine.java` | Runs plans, drops small groups, formats results |
 | `engine/.../Catalog.java` | Loads the catalog |
+| `engine/.../Bucket.java`, `Trend.java` | Date and number buckets, and the trend over them |
+| `engine/.../Clustering.java` | k-means as a Wayang loop |
+| `engine/.../Privacy.java` | Noise mode: settings, and the gate that refuses every analysis it does not know |
+| `engine/.../PersonPlanner.java` | Noise mode: the Wayang plan that limits what one person can add |
+| `engine/.../NoisyQuery.java`, `Noise.java` | Noise mode: adds the noise, leaves out groups, writes the reply |
+| `engine/.../Budget.java` | Noise mode: how much has been asked |
 
 ## Limits
 
-- **Privacy is basic.** Someone can still learn about one person by comparing several allowed queries. The usual fix
-  is a query budget or differential privacy; neither is implemented.
+- **Privacy is never perfect.** By default someone can still learn about one person by comparing several allowed
+  queries. Noise mode makes that much harder; see [Privacy modes](#privacy-modes) for what it does not cover.
 - The rules only cover this server. An AI app that can read files itself, such as Claude Code, can open the CSV files
   directly, so keep private data where the app cannot reach it.
 - Results do go to the model, so do not mark a column `public` if its values are secret.
-- CSV files only (UTF-8, separated by commas), one join per query, no line breaks inside cells, and no database sources yet.
+- CSV files only (UTF-8, separated by commas), at most three joins per query, no line breaks inside cells, and no database sources yet.
+- `find_groups` never says that a small group was left out, but getting fewer groups than asked for can be a hint.
 - One query runs at a time.
 - Catalog errors stop the server at start-up; look in the AI app's MCP log.
 

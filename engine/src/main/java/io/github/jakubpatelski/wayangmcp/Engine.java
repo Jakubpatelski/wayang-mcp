@@ -98,6 +98,7 @@ public class Engine {
             case "describe": return describe(request.path("dataset").asText());
             case "query": return query(new Query(this.catalog, request.path("query")));
             case "explain": return explain(new Query(this.catalog, request.path("query")));
+            case "cluster": return cluster(new Clustering(this.catalog, request.path("query")));
             default: throw new UserError("Unknown action.");
         }
     }
@@ -180,12 +181,35 @@ public class Engine {
 
         List<String> labels = q.labels();
         sort(rows, q, labels);
+        if (q.orderBy == null) sortByBucket(q, rows);
         boolean truncated = rows.size() > q.limit;
-        Set<Object> platforms = new LinkedHashSet<>();
-        capture.stages.forEach(s -> platforms.add(s.get("platform")));
-        return ordered("columns", labels, "rows", truncated ? rows.subList(0, q.limit) : rows,
+        List<List<Object>> released = truncated ? rows.subList(0, q.limit) : rows;
+        Map<String, Object> reply = ordered("columns", labels, "rows", released,
                 "truncated", truncated, "small_groups_suppressed", suppressed,
-                "platforms_used", platforms, "wayang_ms", millis);
+                "platforms_used", capture.platforms(), "wayang_ms", millis);
+        // From here on only released rows are used, so a trend cannot reveal more than they do.
+        if (q.trend) reply.put("trends", truncated ? "Not calculated: too many rows. Use wider buckets or filters."
+                : Trend.of(q, released));
+        return reply;
+    }
+
+    /** Without order_by, buckets come back in their natural order, oldest or lowest first. */
+    private static void sortByBucket(Query q, List<List<Object>> rows) {
+        for (int i = 0; i < q.groupBy.size(); i++) {
+            if (q.groupBy.get(i).bucket == null) continue;
+            int column = i;
+            Comparator<Object> values = Comparator.nullsLast(Engine::compare);
+            rows.sort((x, y) -> values.compare(x.get(column), y.get(column)));
+            return;
+        }
+    }
+
+    private Map<String, Object> cluster(Clustering c) {
+        PlanCapture capture = new PlanCapture();
+        long start = System.nanoTime();
+        List<Map<String, Object>> groups = c.run(plan -> this.wayang.execute("mcp-cluster", capture, plan));
+        long millis = (System.nanoTime() - start) / 1_000_000;
+        return ordered("groups", groups, "note", c.note(), "platforms_used", capture.platforms(), "wayang_ms", millis);
     }
 
     static void sort(List<List<Object>> rows, Query q, List<String> labels) {
@@ -210,7 +234,7 @@ public class Engine {
         }
     }
 
-    private static double round(double d) {
+    static double round(double d) {
         return Math.abs(d) < 1e13 ? Math.round(d * 100) / 100.0 : d;
     }
 
@@ -244,11 +268,17 @@ public class Engine {
     /** Wayang hands its monitor the plan the optimizer chose; keep it so replies can say what really ran. */
     @SuppressWarnings("rawtypes")
     private static class PlanCapture extends Monitor {
-        List<Map> stages = new ArrayList<>();
+        final List<Map> stages = new ArrayList<>();
 
         @Override
         public void initialize(Configuration config, String runId, List<Map> plan) {
-            this.stages = plan;
+            this.stages.addAll(plan); // clustering runs two plans
+        }
+
+        Set<Object> platforms() {
+            Set<Object> platforms = new LinkedHashSet<>();
+            this.stages.forEach(s -> platforms.add(s.get("platform")));
+            return platforms;
         }
 
         @Override

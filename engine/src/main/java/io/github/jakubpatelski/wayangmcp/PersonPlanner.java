@@ -126,6 +126,7 @@ final class PersonPlanner {
         q.aggregates.forEach(a -> refs.add(a.ref));
         MapOperator<?, Record> rows = Planner.rows(q, refs);
 
+        if (q.groupBy.stream().anyMatch(r -> r.bucket != null)) throw new IllegalStateException("buckets are not supported");
         int groups = q.groupBy.size();
         int maxRows = limits.maxRows;
         int maxGroups = limits.maxGroups;

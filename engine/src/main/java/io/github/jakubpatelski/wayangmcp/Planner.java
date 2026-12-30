@@ -27,18 +27,26 @@ final class Planner {
     private Planner() {
     }
 
-    /** Read, filter and join. Record layout: [subject, join key, values of refs...]. */
-    static MapOperator<?, Record> rows(Query q, List<Query.Ref> refs) {
-        int subject = q.main.subject == null ? -1 : q.main.subject.index;
-        MapOperator<String, Record> left = scan(q, false, refs, subject, q.leftKey);
-        MapOperator<?, Record> rows = left;
+    /**
+     * Read, filter and join. Record layout: [subject, own join key, values of columns..., left join keys...].
+     * Every dataset is read into this same layout and fills in only its own columns.
+     */
+    static MapOperator<?, Record> rows(Query q, List<Query.Ref> columns) {
+        List<Query.Ref> refs = new ArrayList<>(columns);
+        int firstLeftKey = 2 + refs.size();
+        q.joins.forEach(j -> refs.add(j.left));
 
-        if (q.joined != null) {
-            MapOperator<String, Record> right = scan(q, true, refs, -1, q.rightKey);
+        int subject = q.main.subject == null ? -1 : q.main.subject.index;
+        MapOperator<?, Record> rows = scan(q, 0, refs, subject, -1);
+
+        // One Wayang join per lookup dataset. Its key is unique there, so no row of the main dataset is repeated.
+        for (int i = 0; i < q.joins.size(); i++) {
+            MapOperator<String, Record> lookup = scan(q, i + 1, refs, -1, q.joins.get(i).rightKey);
+            int leftKey = firstLeftKey + i;
             JoinOperator<Record, Record, String> join = new JoinOperator<>(
-                    r -> key(r, "L"), r -> key(r, "R"), Record.class, Record.class, String.class);
-            left.connectTo(0, join, 0);
-            right.connectTo(0, join, 1);
+                    r -> key(r, leftKey, "L"), r -> key(r, 1, "R"), Record.class, Record.class, String.class);
+            rows.connectTo(0, join, 0);
+            lookup.connectTo(0, join, 1);
             // Each side filled in only its own columns; combine them.
             MapOperator<Tuple2<Record, Record>, Record> merge = new MapOperator<>(
                     t -> mergeSides(t.field0, t.field1), ReflectionUtils.specify(Tuple2.class), Record.class);
@@ -55,7 +63,7 @@ final class Planner {
         q.aggregates.forEach(a -> refs.add(a.ref));
         MapOperator<?, Record> rows = rows(q, refs);
 
-        int groups = q.groupBy.size();
+        ArrayList<Query.Ref> groups = new ArrayList<>(q.groupBy);
         int cells = q.aggregates.size();
         MapOperator<Record, Group> start = new MapOperator<>(r -> toGroup(r, groups, cells, k), Record.class, Group.class);
         ReduceByOperator<Group, String> reduce =
@@ -68,12 +76,11 @@ final class Planner {
     }
 
     /** Read one file, apply its filters, and keep only the columns the query needs. */
-    private static MapOperator<String, Record> scan(Query q, boolean joinedSide, List<Query.Ref> allRefs,
-                                                    int subject, int joinKey) {
-        Catalog.Dataset dataset = joinedSide ? q.joined : q.main;
+    static MapOperator<String, Record> scan(Query q, int sourceNumber, List<Query.Ref> allRefs, int subject, int joinKey) {
+        Catalog.Dataset dataset = q.source(sourceNumber);
         String header = dataset.headerLine;
         ArrayList<Query.Filter> filters = new ArrayList<>();
-        for (Query.Filter f : q.filters) if (f.ref.joined == joinedSide) filters.add(f);
+        for (Query.Filter f : q.filters) if (f.ref.source == sourceNumber) filters.add(f);
         ArrayList<Query.Ref> refs = new ArrayList<>(allRefs);
 
         TextFileSource source = new TextFileSource(dataset.url);
@@ -92,7 +99,7 @@ final class Planner {
             v[1] = joinKey < 0 ? null : text(cells, joinKey);
             for (int i = 0; i < refs.size(); i++) {
                 Query.Ref r = refs.get(i);
-                if (r != null && r.joined == joinedSide) v[2 + i] = value(cells, r);
+                if (r != null && r.source == sourceNumber) v[2 + i] = value(cells, r);
             }
             return new Record(v);
         }, String.class, Record.class);
@@ -102,8 +109,8 @@ final class Planner {
     }
 
     /** SQL semantics: a missing key matches nothing, so the two sides get different placeholders. */
-    private static String key(Record r, String side) {
-        Object v = r.getField(1);
+    private static String key(Record r, int field, String side) {
+        Object v = r.getField(field);
         return v == null ? "null" + side : "v" + v;
     }
 
@@ -113,12 +120,16 @@ final class Planner {
         return new Record(v);
     }
 
-    private static Group toGroup(Record r, int groups, int cells, int k) {
+    private static Group toGroup(Record r, List<Query.Ref> groupBy, int cells, int k) {
+        int groups = groupBy.size();
         Group g = new Group();
         g.k = k;
         g.rows = 1;
         g.key = new Object[groups];
-        for (int i = 0; i < groups; i++) g.key[i] = r.getField(2 + i);
+        for (int i = 0; i < groups; i++) {
+            Bucket bucket = groupBy.get(i).bucket;
+            g.key[i] = bucket == null ? r.getField(2 + i) : bucket.of(r.getField(2 + i));
+        }
         String subject = (String) r.getField(0);
         if (subject != null) g.subjects.add(subject);
         g.cells = new Group.Cell[cells];

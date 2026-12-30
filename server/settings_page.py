@@ -67,9 +67,10 @@ def is_unique(path: Path, index: int) -> bool:
         next(reader, None)
         for row in reader:
             if index < len(row):
-                if row[index] in seen:
+                key = row[index].strip()  # the engine ignores spaces around a key too
+                if key in seen:
                     return False
-                seen.add(row[index])
+                seen.add(key)
     return True
 
 
@@ -242,7 +243,10 @@ class SettingsPage:
         policy = {**EMPTY["policy"], **old.get("policy", {}), "min_group_size": size}
         if privacy != policy.get("privacy", "threshold"):
             policy["privacy"] = privacy
-        return {"policy": policy, "platforms": old.get("platforms") or EMPTY["platforms"], "datasets": datasets}
+        # Set by hand in catalog.json, so keep it.
+        features = {"features": old["features"]} if old.get("features") else {}
+        return {**features, "policy": policy, "platforms": old.get("platforms") or EMPTY["platforms"],
+                "datasets": datasets}
 
     def _write(self, text: str) -> None:
         temporary = self.catalog.with_suffix(".tmp")

@@ -14,6 +14,11 @@ final class Csv {
     private Csv() {
     }
 
+    /** Excel puts an invisible mark (BOM) at the start of UTF-8 files; it is not part of the first column name. */
+    static String stripBom(String line) {
+        return line.startsWith("\uFEFF") ? line.substring(1) : line;
+    }
+
     static List<String> split(String line) {
         List<String> cells = new ArrayList<>();
         StringBuilder cell = new StringBuilder();

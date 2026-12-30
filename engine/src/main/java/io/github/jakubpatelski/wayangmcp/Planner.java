@@ -72,7 +72,7 @@ final class Planner {
 
         TextFileSource source = new TextFileSource(dataset.url);
         FilterOperator<String> keep = new FilterOperator<>(line -> {
-            if (line.isEmpty() || line.equals(header)) return false;
+            if (line.isEmpty() || Csv.stripBom(line).equals(header)) return false;
             if (filters.isEmpty()) return true;
             List<String> cells = Csv.split(line);
             for (Query.Filter f : filters) if (!f.test(value(cells, f.ref))) return false;

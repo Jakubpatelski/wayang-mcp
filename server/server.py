@@ -9,6 +9,7 @@ import os
 import subprocess
 import sys
 import threading
+from pathlib import Path
 from typing import Any, Literal
 
 from mcp.server.mcpserver import MCPServer
@@ -26,29 +27,81 @@ ADD_OPENS = [
 ]
 
 
-class Engine:
-    """The Java process that runs Wayang. Started once, because JVM start-up is slow."""
+def find_java() -> str:
+    """The desktop extension installs its own Java (the jdk4py package); otherwise use the one on this machine."""
+    try:
+        import jdk4py
+        return str(jdk4py.JAVA)
+    except ImportError:
+        home = os.environ.get("JAVA_HOME")
+        return os.path.join(home, "bin", "java") if home else "java"
 
-    def __init__(self, classpath: str, catalog: str):
+
+class EngineError(Exception):
+    """The Java process could not start."""
+
+
+class Engine:
+    """The Java process that runs Wayang. Kept running, because JVM start-up is slow; restarted if it stops."""
+
+    def __init__(self, classpath: str, catalog: str, timeout: float = 120):
+        self._command = [find_java(), *ADD_OPENS, "-cp", classpath, "io.github.jakubpatelski.wayangmcp.Engine", catalog]
+        self._timeout = timeout
         self._lock = threading.Lock()  # one request on the pipe at a time
-        java = os.path.join(os.environ["JAVA_HOME"], "bin", "java") if os.environ.get("JAVA_HOME") else "java"
-        self._proc = subprocess.Popen(
-            [java, *ADD_OPENS, "-cp", classpath, "io.github.jakubpatelski.wayangmcp.Engine", catalog],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=sys.stderr, text=True, encoding="utf-8",
-        )
-        if not self._proc.stdout.readline():
-            raise SystemExit("The Wayang engine did not start; see the messages above.")
+        self._proc: subprocess.Popen | None = None
+
+    def start(self) -> None:
+        """(Re)start the process, which also reloads the catalog."""
+        with self._lock:
+            self._start()
+
+    def _start(self) -> None:
+        self._stop()
+        try:
+            self._proc = subprocess.Popen(
+                self._command,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=sys.stderr, text=True, encoding="utf-8",
+            )
+        except OSError as e:
+            raise EngineError(f"Java could not be started: {e}") from e
+        if not self._exchange(None):
+            self._stop()
+            raise EngineError("The Wayang engine did not start; see the messages above.")
+
+    def _stop(self) -> None:
+        if self._proc:
+            self._proc.kill()
+            self._proc.wait()
+            self._proc = None
+
+    def _exchange(self, line: str | None) -> str:
+        """Send a line, if any, and wait for the reply. Empty if the process stopped or ran out of time."""
+        timer = threading.Timer(self._timeout, self._proc.kill)
+        timer.start()
+        try:
+            if line is not None:
+                self._proc.stdin.write(line + "\n")
+                self._proc.stdin.flush()
+            return self._proc.stdout.readline()
+        except OSError:
+            return ""
+        finally:
+            timer.cancel()
 
     def ask(self, **request: Any) -> dict[str, Any]:
         with self._lock:
-            try:
-                self._proc.stdin.write(json.dumps(request) + "\n")
-                self._proc.stdin.flush()
-                line = self._proc.stdout.readline()
-            except OSError:
-                line = ""
+            if self._proc is None or self._proc.poll() is not None:
+                try:
+                    self._start()
+                except EngineError as e:
+                    print(e, file=sys.stderr)
+                    raise ToolError("The Wayang engine cannot start. Details are in the server log.") from None
+            line = self._exchange(json.dumps(request))
+            if not line:
+                self._stop()
         if not line:
-            raise ToolError("The Wayang engine has stopped. Restart the MCP server.")
+            raise ToolError(f"The query was stopped: it failed or took longer than {self._timeout:g} seconds. "
+                            "Try a simpler query.")
         reply = json.loads(line)
         if "error" in reply:
             raise ToolError(reply["error"])
@@ -122,6 +175,34 @@ def explain_query(query: Query) -> dict[str, Any]:
     return engine.ask(action="explain", query=query.model_dump())
 
 
+def add_settings_page(data_dir: Path) -> Path:
+    """Folder mode: the user picks datasets on a local page. The model may open that page but never use it."""
+    from settings_page import SettingsPage
+
+    page = SettingsPage(data_dir, reload=lambda: engine.start())
+
+    @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    def open_data_settings() -> str:
+        """Open a page in the user's browser where they choose which files and columns you may analyse.
+
+        Use it when the user wants to add, change or remove data. Only the user can make the choices.
+        """
+        if not page.open():
+            raise ToolError("The settings page could not be opened. Its address is in the server log.")
+        return "The settings page is open in the user's browser. Ask them to choose there and click Save."
+
+    return page.catalog
+
+
 if __name__ == "__main__":
-    engine = Engine(os.environ["WAYANG_MCP_CLASSPATH"], os.environ["WAYANG_MCP_CATALOG"])
+    classpath = os.environ.get("WAYANG_MCP_CLASSPATH") or str(Path(__file__).resolve().parent.parent / "lib" / "*")
+    folder = os.environ.get("WAYANG_MCP_DATA_DIR")
+    catalog = str(add_settings_page(Path(folder))) if folder else os.environ["WAYANG_MCP_CATALOG"]
+    engine = Engine(classpath, catalog, float(os.environ.get("WAYANG_MCP_TIMEOUT", 120)))
+    try:
+        engine.start()
+    except EngineError as e:
+        if not folder:
+            raise SystemExit(str(e))
+        print(e, file=sys.stderr)  # keep running, so the user can repair the settings on the page
     mcp.run()  # stdio: the AI app starts this script and talks over stdin/stdout

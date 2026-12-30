@@ -10,33 +10,33 @@ aggregates (counts, sums, averages) go back to the model.
 AI app  <-- MCP -->  server/server.py  <-- JSON lines -->  engine (Java, Wayang)  -->  your files
 ```
 
-## Set up
+## Install in Claude Desktop
 
-You need Java 17, Python 3.10+ and Git. These commands are for macOS and Linux.
-Start in the folder that contains `wayang-mcp`, so that `wayang` ends up next to it.
+1. Download `wayang-data-….mcpb` from the [releases page](https://github.com/Jakubpatelski/wayang-mcp/releases).
+2. Open it with Claude Desktop, click **Install** and choose a folder for your CSV files.
+3. Ask Claude: *"Open my data settings."* A page opens in your browser. Tick the files you want to use and choose what
+   the AI may do with each column. Everything starts hidden.
+4. Ask a question about your data.
 
-1. Build Wayang from source (first time only; it downloads a lot):
+You do not need Java, Python or a terminal. The first start downloads them (about 60 MB). This version runs queries on
+Java Streams only; for Spark, set the project up from source.
 
-   ```bash
-   git clone https://github.com/apache/wayang
-   cd wayang
-   git checkout f468407c548c4fd33888e4c13017c224b58dab75
-   ./mvnw clean install -DskipTests
-   cd ..
-   ```
+## Set up from source
 
-   This is the Wayang version the project was tested with. Newer ones may work too.
+You need Java 17, Python 3.11+ and Git. These commands are for macOS and Linux.
 
-2. Build the engine. If the version in Wayang's `pom.xml` is not `1.2.1-SNAPSHOT`, change
-   `wayang.version` in `engine/pom.xml` first.
+1. Get the code:
 
    ```bash
-   cd wayang
-   ./mvnw -f ../wayang-mcp/engine/pom.xml clean package
-   cd ../wayang-mcp
+   git clone https://github.com/Jakubpatelski/wayang-mcp
+   cd wayang-mcp
    ```
 
-   Run `mvnw` from inside `wayang`: it looks for its own files starting from the folder you are in.
+2. Build the engine. This downloads Wayang 1.2.0 and its libraries (about 400 MB, first time only):
+
+   ```bash
+   ./mvnw -f engine/pom.xml clean package
+   ```
 
 3. Install the Python part and make the demo data:
 
@@ -55,7 +55,14 @@ Start in the folder that contains `wayang-mcp`, so that `wayang` ends up next to
 
    Lines such as `Tool 'run_query' failed: ... Policy` are expected: the tests check that forbidden queries are refused.
 
-## Connect an AI app
+5. Optional: pack the desktop extension, and test it (needs [uv](https://docs.astral.sh/uv/)):
+
+   ```bash
+   .venv/bin/python extension/build.py
+   .venv/bin/python tests/test_extension.py dist/*.mcpb
+   ```
+
+## Connect an AI app to the source version
 
 **Claude Code:** run this in the `wayang-mcp` folder, then restart Claude Code and check the connection with `/mcp`:
 
@@ -91,7 +98,11 @@ On Windows, use `;` instead of `:` in the classpath, and `.venv\Scripts\python.e
 
 ## Use your own data
 
-Edit `demo/catalog.json`. Each column has an `access` level; a column with none is hidden.
+With the settings page: set `WAYANG_MCP_DATA_DIR` to a folder of CSV files instead of setting `WAYANG_MCP_CATALOG`.
+The desktop extension works this way.
+
+By hand: write a `catalog.json` like `demo/catalog.json`, in a folder outside this project so that your data never ends
+up on GitHub, and point `WAYANG_MCP_CATALOG` to it. Each column has an `access` level; a column with none is hidden.
 
 | Access | The model may |
 |---|---|
@@ -107,7 +118,9 @@ left out. Without `subject`, every row counts as a different person, which is un
 
 | File | Job |
 |---|---|
-| `server/server.py` | The four MCP tools |
+| `server/server.py` | The MCP tools; starts the engine, and restarts it if it stops or takes over 120 seconds |
+| `server/settings_page.py`, `.html` | The local page where the user chooses what the AI may use |
+| `extension/` | Packs everything into one file for Claude Desktop |
 | `engine/.../Query.java` | Checks a request against the privacy rules |
 | `engine/.../Planner.java` | Builds the Wayang plan |
 | `engine/.../Engine.java` | Runs plans, drops small groups, formats results |
@@ -120,7 +133,7 @@ left out. Without `subject`, every row counts as a different person, which is un
 - The rules only cover this server. An AI app that can read files itself, such as Claude Code, can open the CSV files
   directly, so keep private data where the app cannot reach it.
 - Results do go to the model, so do not mark a column `public` if its values are secret.
-- CSV files only, one join per query, no line breaks inside cells, and no database sources yet.
+- CSV files only (UTF-8, separated by commas), one join per query, no line breaks inside cells, and no database sources yet.
 - One query runs at a time.
 - Catalog errors stop the server at start-up; look in the AI app's MCP log.
 

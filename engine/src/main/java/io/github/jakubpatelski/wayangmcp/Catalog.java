@@ -91,6 +91,7 @@ public class Catalog {
             d.headerLine = reader.readLine();
         }
         if (d.headerLine == null) throw new IllegalStateException(d.name + ": file is empty");
+        d.headerLine = Csv.stripBom(d.headerLine);
         List<String> header = Csv.split(d.headerLine);
 
         for (JsonNode c : node.path("columns")) {

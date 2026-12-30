@@ -5,13 +5,13 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>io.github.jakubpatelski</groupId>
     <artifactId>wayang-mcp-engine</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
 
     <properties>
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <!-- The version in the pom.xml of your Wayang checkout. -->
-        <wayang.version>1.2.1-SNAPSHOT</wayang.version>
+        <!-- A released version, downloaded from Maven Central. -->
+        <wayang.version>1.2.0</wayang.version>
         <jackson.version>2.15.4</jackson.version>
     </properties>
 

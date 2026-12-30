@@ -47,13 +47,21 @@ public class Engine {
         conf.setProperty("spark.ui.enabled", "false");
         conf.setProperty("spark.master", "local[*]");
         this.wayang = new WayangContext(conf);
-        for (String platform : catalog.platforms) {
+        for (String platform : new ArrayList<>(catalog.platforms)) {
             switch (platform) {
                 case "java": this.wayang.register(Java.basicPlugin()); break;
-                case "spark": this.wayang.register(Spark.basicPlugin()); break;
+                case "spark":
+                    try {
+                        this.wayang.register(Spark.basicPlugin());
+                    } catch (NoClassDefFoundError e) { // the desktop extension leaves Spark out to stay small
+                        System.err.println("Spark is not installed; continuing without it.");
+                        catalog.platforms.remove(platform);
+                    }
+                    break;
                 default: throw new IllegalStateException("Unsupported platform in catalog: " + platform);
             }
         }
+        if (catalog.platforms.isEmpty()) throw new IllegalStateException("No platform in the catalog is available.");
     }
 
     public static void main(String[] args) throws IOException {

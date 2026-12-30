@@ -23,19 +23,30 @@ import java.util.Set;
  */
 public class Query {
 
-    /** Where a needed value sits: in the main dataset or in the joined one. */
+    /** Where a needed value sits: in the main dataset or in one of the joined ones. */
     static class Ref implements Serializable {
         final String label;
-        final boolean joined;
+        /** 0 is the main dataset, 1 the first joined one, and so on. */
+        final int source;
         final int index;
         final boolean number;
+        /** Only for group-by columns such as "date:year"; otherwise null. */
+        Bucket bucket;
 
-        Ref(String label, boolean joined, Column column) {
+        Ref(String label, int source, int index, boolean number) {
             this.label = label;
-            this.joined = joined;
-            this.index = column.index;
-            this.number = column.type == Type.NUMBER;
+            this.source = source;
+            this.index = index;
+            this.number = number;
         }
+    }
+
+    /** One lookup dataset and the two columns that must be equal. */
+    static class Join {
+        Dataset dataset;
+        /** In the main dataset or in a dataset joined earlier. Compared as text, like the right key. */
+        Ref left;
+        int rightKey;
     }
 
     static class Filter implements Serializable {
@@ -71,36 +82,38 @@ public class Query {
         String label;
     }
 
+    private static final int MAX_JOINS = 3;
     private static final Set<String> OPS = Set.of("eq", "ne", "lt", "le", "gt", "ge", "in", "contains");
     private static final Set<String> FNS = Set.of("count", "sum", "avg", "min", "max");
 
     final Dataset main;
-    Dataset joined;
-    int leftKey = -1;
-    int rightKey = -1;
+    final ArrayList<Join> joins = new ArrayList<>();
     final ArrayList<Filter> filters = new ArrayList<>();
     final ArrayList<Ref> groupBy = new ArrayList<>();
     final ArrayList<Aggregate> aggregates = new ArrayList<>();
     String orderBy;
     boolean descending;
     int limit;
+    boolean trend;
 
     Query(Catalog catalog, JsonNode json) {
         this.main = dataset(catalog, json.path("dataset").asText());
 
-        JsonNode join = json.path("join");
-        if (join.isObject()) {
-            this.joined = dataset(catalog, join.path("dataset").asText());
-            Column left = visible(this.main, join.path("left_column").asText());
-            Column right = visible(this.joined, join.path("right_column").asText());
-            for (Column c : new Column[]{left, right}) {
-                if (c.access == Access.AGGREGATE) throw new UserError("Column '" + c.name + "' cannot be a join key.");
+        // "join" is the older way to write a list with one lookup dataset.
+        JsonNode many = json.path("joins");
+        if (json.path("join").isObject()) {
+            if (many.size() > 0) throw new UserError("Use either 'join' or 'joins', not both.");
+            addJoin(catalog, json.get("join"));
+        }
+        if (many.size() > 0) catalog.requireBasicPrivacy("joining several datasets");
+        if (many.size() > MAX_JOINS) throw new UserError("At most " + MAX_JOINS + " joins are allowed.");
+        for (JsonNode join : many) {
+            String name = join.path("dataset").asText();
+            // Columns are written 'dataset.column', so a dataset used twice would be ambiguous.
+            if (name.equals(this.main.name) || this.joins.stream().anyMatch(j -> j.dataset.name.equals(name))) {
+                throw new UserError("Each dataset can be used only once in 'joins'.");
             }
-            if (!right.unique) {
-                throw new UserError("Join onto a lookup dataset: '" + joined.name + "." + right.name + "' is not unique.");
-            }
-            this.leftKey = left.index;
-            this.rightKey = right.index;
+            addJoin(catalog, join);
         }
 
         for (JsonNode f : json.path("filters")) {
@@ -115,7 +128,7 @@ public class Query {
             this.filters.add(filter);
         }
 
-        for (JsonNode g : json.path("group_by")) this.groupBy.add(publicRef(g.asText(), "group by"));
+        for (JsonNode g : json.path("group_by")) this.groupBy.add(groupRef(catalog, g.asText()));
 
         for (JsonNode a : json.path("aggregates")) {
             Aggregate agg = new Aggregate();
@@ -144,6 +157,38 @@ public class Query {
         int asked = json.path("limit").asInt(catalog.maxRows);
         if (asked < 1) throw new UserError("limit must be at least 1.");
         this.limit = Math.min(asked, catalog.maxRows);
+        this.trend = json.path("trend").asBoolean(false);
+        if (this.trend) {
+            catalog.requireBasicPrivacy("a trend");
+            if (this.groupBy.stream().filter(r -> r.bucket != null).count() != 1) {
+                throw new UserError("A trend needs exactly one bucketed column in group_by, such as 'date:year' or 'age:10'.");
+            }
+        }
+    }
+
+    /** The left column may belong to any dataset joined so far, which allows chains as well as stars. */
+    private void addJoin(Catalog catalog, JsonNode json) {
+        Join join = new Join();
+        join.dataset = dataset(catalog, json.path("dataset").asText());
+        String leftName = json.path("left_column").asText();
+        int source = source(leftName);
+        Column left = column(source, leftName);
+        Column right = visible(join.dataset, json.path("right_column").asText());
+        for (Column c : new Column[]{left, right}) {
+            if (c.access == Access.AGGREGATE) throw new UserError("Column '" + c.name + "' cannot be a join key.");
+        }
+        // A repeated key would multiply rows, and so make small groups look large.
+        if (!right.unique) {
+            throw new UserError("Join onto a lookup dataset: '" + join.dataset.name + "." + right.name + "' is not unique.");
+        }
+        join.left = new Ref(leftName, source, left.index, false);
+        join.rightKey = right.index;
+        this.joins.add(join);
+    }
+
+    /** Dataset number 0 is the main one, the others are in the order in which they are joined. */
+    Dataset source(int number) {
+        return number == 0 ? this.main : this.joins.get(number - 1).dataset;
     }
 
     List<String> labels() {
@@ -172,26 +217,45 @@ public class Query {
         return c;
     }
 
-    private boolean isJoined(String name) {
-        return this.joined != null && name.startsWith(this.joined.name + ".");
+    /** Which dataset a name such as 'departments.name' belongs to; names without a joined dataset are in the main one. */
+    private int source(String name) {
+        for (int i = 1; i <= this.joins.size(); i++) if (name.startsWith(source(i).name + ".")) return i;
+        return 0;
     }
 
-    private Column resolve(String name) {
-        return isJoined(name)
-                ? visible(this.joined, name.substring(this.joined.name.length() + 1))
-                : visible(this.main, name);
+    private Column column(int source, String name) {
+        return visible(source(source), source == 0 ? name : name.substring(source(source).name.length() + 1));
     }
 
     private Ref publicRef(String name, String use) {
-        Column c = resolve(name);
+        int source = source(name);
+        Column c = column(source, name);
         if (c.access != Access.PUBLIC) {
             throw new UserError("Policy: cannot " + use + " '" + name + "' (" + c.access.name().toLowerCase() + " only).");
         }
-        return new Ref(name, isJoined(name), c);
+        return new Ref(name, source, c.index, c.type == Type.NUMBER);
+    }
+
+    /** A plain column, or one with a bucket size such as 'date:year'. Both need the same access. */
+    private Ref groupRef(Catalog catalog, String name) {
+        int colon = name.lastIndexOf(':');
+        Bucket bucket = colon < 0 ? null : Bucket.parse(name.substring(colon + 1));
+        if (bucket == null) return publicRef(name, "group by");
+        catalog.requireBasicPrivacy("grouping into buckets");
+        Ref plain = publicRef(name.substring(0, colon), "group by");
+        if (plain.number != bucket.forNumbers()) {
+            throw new UserError(plain.number
+                    ? "'" + plain.label + "' is a number column: use a width, such as '" + plain.label + ":10'."
+                    : "'" + plain.label + "' is a text column: use ':year', ':quarter' or ':month' if it holds dates.");
+        }
+        Ref ref = new Ref(name, plain.source, plain.index, plain.number);
+        ref.bucket = bucket;
+        return ref;
     }
 
     private Ref aggregateRef(String name, String fn) {
-        Column c = resolve(name);
+        int source = source(name);
+        Column c = column(source, name);
         if (c.access == Access.KEY) throw new UserError("Policy: '" + name + "' can only be used to join.");
         if (c.access == Access.AGGREGATE) {
             // min and max return one subject's exact value.
@@ -199,9 +263,9 @@ public class Query {
                 throw new UserError("Policy: '" + fn + "' would reveal a single value of '" + name + "'. Use avg, sum or count.");
             }
             // One lookup row repeats for every match, so a large group could still expose a single value.
-            if (isJoined(name)) throw new UserError("Policy: '" + name + "' cannot be aggregated through a join.");
+            if (source > 0) throw new UserError("Policy: '" + name + "' cannot be aggregated through a join.");
         }
-        return new Ref(name, isJoined(name), c);
+        return new Ref(name, source, c.index, c.type == Type.NUMBER);
     }
 
     private static Object literal(Ref ref, JsonNode v) {

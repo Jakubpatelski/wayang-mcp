@@ -208,7 +208,7 @@ def make_catalog(address, platforms):
     shop = {"url": url, "user": "wayang_test_reader", "password_env": "SHOP_PG_PASSWORD"}
     parquet_columns = [{"name": "name"} if c["name"] == "Full Name" else c for c in COLUMNS]
     return {
-        "policy": {"min_group_size": K, "max_rows": 1000}, "platforms": platforms,
+        "policy": {"min_group_size": K, "max_rows": 1000}, "platforms": platforms, "features": ["clustering"],
         "connections": {"shop": shop, "other": {**shop}},
         "datasets": [
             {"name": "customers_pg", "type": "postgres", "connection": "shop", "table": "sales.customers", "columns": COLUMNS},
@@ -226,6 +226,22 @@ def make_catalog(address, platforms):
 
 def aggregates(column):
     return [{"fn": "count"}] + [{"fn": fn, "column": column} for fn in ("count", "sum", "avg")]
+
+
+async def check_small_install(folder, address):
+    """The desktop extension has no Parquet or PostgreSQL libraries: it leaves those datasets out and still starts."""
+    lib = ROOT / "engine/target/lib"
+    jars = [str(j) for name in (ROOT / "extension/jars.txt").read_text().split() for j in lib.glob(f"{name}-[0-9]*.jar")]
+    (folder / "catalog.json").write_text(json.dumps(make_catalog(address, ["java"])))
+    env = {**os.environ, "WAYANG_MCP_CATALOG": str(folder / "catalog.json"), "SHOP_PG_PASSWORD": READER_PASSWORD,
+           "WAYANG_MCP_CLASSPATH": os.pathsep.join([str(ROOT / "engine/target/classes"), *jars])}
+    async with Client(StdioServerParameters(command=sys.executable, args=[SERVER], env=env)) as client:
+        r = await client.call_tool("list_datasets", {})
+        names = [d["name"] for d in json.loads(r.content[0].text)["datasets"]]
+        assert names == ["regions_csv", "orders_csv"], names
+        r = await client.call_tool("run_query", {"query": {"dataset": "orders_csv", "aggregates": [{"fn": "count"}]}})
+        assert not r.is_error, r
+    print("without the optional libraries: CSV still works")
 
 
 async def check_answers(folder, address, data, platforms):
@@ -247,7 +263,7 @@ async def check_answers(folder, address, data, platforms):
             error, reply = await call("run_query", query={"dataset": dataset, **q})
             assert not error, (dataset, q, reply)
             used = " ".join(reply["platforms_used"]).lower()
-            touched = dataset + q.get("join", {}).get("dataset", "")
+            touched = " ".join([dataset] + [j["dataset"] for j in [q.get("join", {"dataset": ""}), *q.get("joins", [])]])
             assert ("postgres" in used) == ("_pg" in touched), (touched, used)
             assert any(p in used for p in platforms), used
             return reply
@@ -295,7 +311,34 @@ async def check_answers(folder, address, data, platforms):
                 r = await query(main, group_by=group, aggregates=aggregates("balance"),
                                 join={"dataset": lookup, "left_column": "region", "right_column": "id"})
                 same(r, expected(customers, group, "balance", ("region", regions, "id", lookup)), 2)
+
+        # Three sources in one query, as a chain: orders -> customers -> regions, in every order of storage.
+        for main, middle, last in (("orders_csv", "customers_pg", "regions_pq"), ("orders_pq", "customers_pg", "regions_csv"),
+                                   ("orders_pg", "customers_pq", "regions_csv"), ("orders_csv", "customers_pq", "regions_pg")):
+            group = [f"{last}.name", f"{middle}.segment"]
+            want = expected([{**o, **{f"{middle}.{k}": v for k, v in customers[o["customer"]].items()}} for o in orders
+                             if o["customer"] is not None and o["customer"] < len(customers)],
+                            group, "amount", (f"{middle}.region", regions, "id", last))
+            r = await query(main, group_by=group, aggregates=aggregates("amount"), joins=[
+                {"dataset": middle, "left_column": "customer", "right_column": "id"},
+                {"dataset": last, "left_column": f"{middle}.region", "right_column": "id"}])
+            same(r, want, 2)
+        # Dates are text in every source, so buckets work on them too.
+        for dataset in ("orders_csv", "orders_pg", "orders_pq", "customers_pg", "customers_pq"):
+            column, number = ("day", "amount") if "orders" in dataset else ("seen", "balance")
+            rows = [{**r, "m": r[column] and r[column].isoformat()[:7]} for r in (orders if "orders" in dataset else customers)]
+            r = await query(dataset, group_by=[f"{column}:month"], aggregates=aggregates(number))
+            same(r, expected(rows, ["m"], number), 1)
         print("  all joins match plain Python")
+
+        # Clustering reads the same rows from every source, so it must find the same groups.
+        found = []
+        for dataset in ("customers_pg", "customers_pq"):
+            error, reply = await call("find_groups", query={"dataset": dataset, "columns": ["age"], "k": 2})
+            assert not error and len(reply["groups"]) == 2, reply
+            found.append(reply["groups"])
+        assert found[0] == found[1], found
+        print("  clustering agrees for PostgreSQL and Parquet")
 
         await refused("two different databases", dataset="customers_pg", aggregates=[{"fn": "count"}],
                       join={"dataset": "regions_other", "left_column": "region", "right_column": "id"})
@@ -357,6 +400,7 @@ with database() as address, tempfile.TemporaryDirectory() as tmp:
     fill_database(address, *data)
     write_files(folder / "my dåta", *data)
     check_startup(folder, address)
+    asyncio.run(check_small_install(folder, address))
     for platforms in (["java"], ["spark"], ["java", "spark"]):
         print(platforms)
         asyncio.run(check_answers(folder, address, data, platforms))

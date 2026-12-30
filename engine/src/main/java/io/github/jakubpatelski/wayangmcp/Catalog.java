@@ -73,6 +73,10 @@ public class Catalog {
 
     public final Map<String, Dataset> datasets = new LinkedHashMap<>();
     public final List<String> platforms = new ArrayList<>();
+    /** Optional tools the administrator switched on, such as "clustering". */
+    public final Set<String> features = new HashSet<>();
+    /** Any other privacy mode than the basic one, such as "noise"; empty by default. */
+    public String privacy = "";
     public int minGroupSize;
     public int maxRows;
 
@@ -81,6 +85,8 @@ public class Catalog {
         Catalog catalog = new Catalog();
         catalog.minGroupSize = root.path("policy").path("min_group_size").asInt(5);
         catalog.maxRows = root.path("policy").path("max_rows").asInt(100);
+        catalog.privacy = root.path("policy").path("privacy").asText("");
+        root.path("features").forEach(f -> catalog.features.add(f.asText()));
         root.path("platforms").forEach(p -> catalog.platforms.add(p.asText()));
         if (catalog.platforms.isEmpty()) catalog.platforms.add("java");
         Map<String, Postgres.Database> databases = new HashMap<>();
@@ -96,6 +102,11 @@ public class Catalog {
             }
         }
         return catalog;
+    }
+
+    /** New kinds of analysis were only thought through for the basic rules, so any other privacy mode refuses them. */
+    void requireBasicPrivacy(String analysis) {
+        if (!this.privacy.isEmpty()) throw new UserError("Policy: " + analysis + " is not available in this privacy mode.");
     }
 
     private static Dataset loadDataset(JsonNode node, Path baseDir, Map<String, Postgres.Database> databases)
@@ -164,6 +175,7 @@ public class Catalog {
             reader.readLine();
             for (String line; (line = reader.readLine()) != null; ) {
                 List<String> cells = Csv.split(line);
+                // Trimmed, because the join compares trimmed keys.
                 if (index < cells.size() && !seen.add(cells.get(index).trim())) {
                     throw new IllegalStateException(d.name + ": a column marked unique has repeated values");
                 }

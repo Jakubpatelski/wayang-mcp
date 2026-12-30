@@ -11,13 +11,13 @@ import org.apache.wayang.core.plan.wayangplan.Operator;
 import org.apache.wayang.postgres.operators.PostgresProjectionOperator;
 import org.apache.wayang.postgres.operators.PostgresTableSource;
 
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -63,9 +63,14 @@ final class Postgres {
         }
 
         java.sql.Connection connect() throws SQLException {
-            return DriverManager.getConnection(this.url, this.user, password());
+            Properties login = new Properties();
+            login.setProperty("user", this.user);
+            login.setProperty("password", password());
+            return new org.postgresql.Driver().connect(this.url, login);
         }
     }
+
+    private static int queries;
 
     private Postgres() {
     }
@@ -124,13 +129,19 @@ final class Postgres {
 
     /** Wayang knows one PostgreSQL address at a time, so set it before each query. */
     static void configure(Configuration conf, Query q) {
-        Database a = q.main.database;
-        Database b = q.joined == null ? null : q.joined.database;
-        if (a != null && b != null && a != b) {
-            throw new UserError("These datasets are in two different databases and cannot be joined with each other.");
+        Database database = null;
+        for (int i = 0; i <= q.joins.size(); i++) {
+            Database next = q.source(i).database;
+            if (next == null) continue;
+            if (database != null && next != database) {
+                throw new UserError("These datasets are in two different databases and cannot be joined with each other.");
+            }
+            database = next;
         }
-        Database database = a != null ? a : b;
         if (database == null) return;
+        // Wayang 1.2.0 never closes the connection it reads from. The driver closes it once Java's garbage collector
+        // finds it, so run that now and then; otherwise a quiet server could use up the database's connections.
+        if (++queries % 10 == 0) System.gc();
         conf.setProperty("wayang.postgres.jdbc.url", database.url);
         conf.setProperty("wayang.postgres.jdbc.user", database.user);
         conf.setProperty("wayang.postgres.jdbc.password", database.password());

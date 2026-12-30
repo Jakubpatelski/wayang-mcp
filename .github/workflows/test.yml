@@ -27,6 +27,7 @@ jobs:
           root=$(python -c "import os; print(os.getcwd())")
           export WAYANG_MCP_CLASSPATH="$root/engine/target/classes$sep$root/engine/target/lib/*"
           python tests/test_server.py
+          python tests/test_analysis.py
       - run: python extension/build.py
       - name: Test the extension
         if: runner.os != 'Windows'  # the test uses Unix tools

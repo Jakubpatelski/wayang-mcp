@@ -111,7 +111,8 @@ class Engine:
 
 class Join(BaseModel):
     dataset: str = Field(description="Lookup dataset to join")
-    left_column: str = Field(description="Key column in the main dataset")
+    left_column: str = Field(description="Key column in the main dataset; in 'joins' also 'dataset.column' of an "
+                                         "earlier lookup dataset")
     right_column: str = Field(description="Key column in the lookup dataset; must be unique there")
 
 
@@ -129,12 +130,18 @@ class Aggregate(BaseModel):
 class Query(BaseModel):
     dataset: str
     aggregates: list[Aggregate] = Field(min_length=1)
-    group_by: list[str] = Field(default=[], description="Columns of the joined dataset are written 'dataset.column'")
+    group_by: list[str] = Field(default=[], description=(
+        "Columns of a joined dataset are written 'dataset.column'. Add ':year', ':quarter' or ':month' to a column with "
+        "dates like 2024-03-31, or ':10' (any width) to a number column, to group into buckets: 'date:year', 'age:10'"))
     filters: list[Filter] = Field(default=[], description="All must hold")
     join: Join | None = None
+    joins: list[Join] = Field(default=[], max_length=3, description="Instead of 'join', to use up to 3 lookup datasets")
     order_by: str | None = Field(default=None, description="An output column, such as 'avg_salary' or 'count'")
     descending: bool = True
     limit: int | None = None
+    trend: bool = Field(default=False, description=(
+        "Also return the trend over the one bucketed group_by column: first and last value, slope (best straight line) "
+        "and average change, per bucket. The first and last bucket may cover only part of a period"))
 
 
 mcp = MCPServer(
@@ -176,6 +183,32 @@ def explain_query(query: Query) -> dict[str, Any]:
     return engine.ask(action="explain", query=query.model_dump())
 
 
+class FindGroups(BaseModel):
+    dataset: str
+    columns: list[str] = Field(min_length=1, max_length=5, description="Public number columns that define similarity")
+    k: int = Field(default=3, ge=2, le=10, description="How many groups to look for")
+    iterations: int = Field(default=10, ge=1, le=30)
+    filters: list[Filter] = Field(default=[], description="All must hold")
+
+
+def find_groups(query: FindGroups) -> dict[str, Any]:
+    """Find groups of similar people (k-means clustering). Returns only each group's rounded size and averages.
+
+    Fewer than k groups can come back. Who is in which group is never available.
+    """
+    return engine.ask(action="cluster", query=query.model_dump())
+
+
+def add_optional_tools(catalog: str) -> None:
+    """Tools that exist only if the catalog asks for them, for example "features": ["clustering"]."""
+    try:
+        features = json.loads(Path(catalog).read_text(encoding="utf-8")).get("features", [])
+    except (OSError, ValueError):
+        return  # the engine reports a broken catalog
+    if "clustering" in features:
+        mcp.tool(annotations=READ_ONLY)(find_groups)
+
+
 def add_settings_page(data_dir: Path) -> Path:
     """Folder mode: the user picks datasets on a local page. The model may open that page but never use it."""
     from settings_page import SettingsPage
@@ -207,4 +240,5 @@ if __name__ == "__main__":
         if not folder:
             raise SystemExit(str(e))
         print(e, file=sys.stderr)  # keep running, so the user can repair the settings on the page
+    add_optional_tools(catalog)
     mcp.run()  # stdio: the AI app starts this script and talks over stdin/stdout

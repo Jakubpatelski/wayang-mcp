@@ -30,6 +30,11 @@ import java.util.function.Function;
 final class Budget {
 
     static final String FILE = "privacy-budget.json";
+    /**
+     * Every question also adds {@link NoisyQuery#DELTA}, however small its epsilon is. With at most 100 questions, all
+     * of them together stay at 0.0001.
+     */
+    static final int MAX_QUESTIONS = 100;
     /** Exact decimals, so that ten times 0.1 is exactly 1. */
     private static final ObjectMapper JSON = new ObjectMapper().enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
 
@@ -50,7 +55,7 @@ final class Budget {
     void spend(Map<String, String> datasets, BigDecimal epsilon) {
         locked(root -> {
             datasets.forEach((key, name) -> {
-                if (spent(root, key).add(epsilon).compareTo(this.limit) > 0) {
+                if (spent(root, key).add(epsilon).compareTo(this.limit) > 0 || asked(root, key) >= MAX_QUESTIONS) {
                     throw new UserError("The privacy budget of '" + name + "' is used up, so new questions about it cannot be "
                             + "answered. Exact repeats of recent questions still work. Only the owner of the data can reset "
                             + "the budget.");
@@ -58,7 +63,7 @@ final class Budget {
             });
             for (String key : datasets.keySet()) {
                 BigDecimal total = spent(root, key).add(epsilon);
-                long questions = root.path("datasets").path(key).path("questions").asLong() + 1;
+                long questions = asked(root, key) + 1;
                 root.withObject("/datasets").putObject(key).put("epsilon_spent", total).put("questions", questions);
             }
             write(root);
@@ -68,6 +73,18 @@ final class Budget {
 
     BigDecimal remaining(String key) {
         return locked(root -> this.limit.subtract(spent(root, key)).max(BigDecimal.ZERO));
+    }
+
+    long questionsLeft(String key) {
+        return locked(root -> Math.max(0, MAX_QUESTIONS - asked(root, key)));
+    }
+
+    private static long asked(JsonNode root, String key) {
+        JsonNode entry = root.path("datasets").path(key);
+        if (entry.isMissingNode()) return 0;
+        JsonNode questions = entry.path("questions");
+        if (!questions.isIntegralNumber() || questions.asLong() < 0) throw new IllegalStateException("damaged " + FILE);
+        return questions.asLong();
     }
 
     private static BigDecimal spent(JsonNode root, String key) {
@@ -87,8 +104,9 @@ final class Budget {
         Path lock = this.file.resolveSibling("privacy-budget.lock");
         try (FileChannel channel = FileChannel.open(lock, StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
             channel.lock(); // released when the channel closes, also after a crash
-            JsonNode root = Files.exists(this.file) ? JSON.readTree(this.file.toFile()) : JSON.createObjectNode();
-            if (!root.isObject()) throw new IllegalStateException("damaged " + FILE);
+            // Only a missing file means that nothing was asked yet.
+            JsonNode root = Files.exists(this.file) ? JSON.readTree(this.file.toFile()) : JSON.readTree("{\"datasets\": {}}");
+            if (!root.path("datasets").isObject()) throw new IllegalStateException("damaged " + FILE);
             return action.apply((ObjectNode) root);
         } catch (IOException | IllegalStateException e) {
             e.printStackTrace();

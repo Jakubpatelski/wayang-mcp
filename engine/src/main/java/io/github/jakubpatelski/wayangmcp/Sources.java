@@ -7,9 +7,11 @@ package io.github.jakubpatelski.wayangmcp;
 
 import org.apache.wayang.basic.data.Record;
 import org.apache.wayang.basic.operators.FilterOperator;
+import org.apache.wayang.basic.operators.FlatMapOperator;
 import org.apache.wayang.basic.operators.MapOperator;
 import org.apache.wayang.basic.operators.TextFileSource;
 import org.apache.wayang.core.plan.wayangplan.Operator;
+import org.apache.wayang.core.plan.wayangplan.UnaryToUnaryOperator;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -20,6 +22,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.SortedSet;
@@ -45,6 +48,11 @@ final class Sources {
         ChronoUnit since1970;
         /** A moment in time (shown in UTC) instead of a local date and time. */
         boolean utc;
+
+        @Override
+        public String toString() {
+            return this.supported + "/" + this.number + "/" + this.scale + "/" + this.since1970 + "/" + this.utc;
+        }
     }
 
     private Sources() {
@@ -53,6 +61,38 @@ final class Sources {
     /** The columns that really exist, in order. The catalog is checked against them. */
     static Map<String, Format> schema(Catalog.Dataset d) throws Exception {
         return d.kind == Kind.PARQUET ? ParquetFiles.schema(d) : Postgres.schema(d);
+    }
+
+    /**
+     * What must stay the same while the server runs. The catalog was checked against the columns at start-up. If the
+     * data is replaced, another column can sit where the person or a public column was.
+     */
+    static String shape(Catalog.Dataset d, Map<String, Format> schema) {
+        switch (d.kind) {
+            case CSV: return d.headerLine; // columns are found by position
+            // By position too: on Java Streams, Wayang returns the columns in the order of the file.
+            case PARQUET: return schema.toString();
+            default: // PostgreSQL finds columns by name, so other columns and the order do not matter
+                StringBuilder used = new StringBuilder();
+                for (String name : d.columns.keySet()) used.append(name).append('=').append(schema.get(name)).append('\n');
+                return used.toString();
+        }
+    }
+
+    /** Call this before reading the data, and again after it, before anything is released. */
+    static void requireSameColumns(Catalog.Dataset d) {
+        String now;
+        try {
+            if (d.kind == Kind.CSV) now = Csv.header(d.file);
+            else now = shape(d, d.kind == Kind.PARQUET ? ParquetFiles.schema(d) : Postgres.columns(d));
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new UserError("The data of '" + d.name + "' cannot be read. Its owner can find details in the server log.");
+        }
+        if (!d.shape.equals(now)) {
+            throw new UserError("The columns of '" + d.name + "' have changed, so it cannot be used. Its owner should check "
+                    + "the data settings and then restart the server.");
+        }
     }
 
     /** A join on a repeated key would multiply rows and make small groups look large, so verify the claim. */
@@ -69,7 +109,7 @@ final class Sources {
     }
 
     /** The operators that read a dataset. Only the needed columns leave a database or a Parquet file. */
-    static MapOperator<?, Record> read(Catalog.Dataset d, SortedSet<Integer> needed) {
+    static UnaryToUnaryOperator<?, Record> read(Catalog.Dataset d, SortedSet<Integer> needed) {
         if (d.kind == Kind.CSV) return readCsv(d);
 
         int width = d.fields.size();
@@ -90,15 +130,18 @@ final class Sources {
         return toText;
     }
 
-    private static MapOperator<String, Record> readCsv(Catalog.Dataset d) {
+    private static FlatMapOperator<String, Record> readCsv(Catalog.Dataset d) {
         String header = d.headerLine;
         TextFileSource source = new TextFileSource(d.url);
         FilterOperator<String> dataLines = new FilterOperator<>(
                 line -> !line.isEmpty() && !Csv.stripBom(line).equals(header), String.class);
-        MapOperator<String, Record> split = new MapOperator<>(line -> {
-            Object[] cells = Csv.split(line).toArray();
+        int width = d.fields.size();
+        FlatMapOperator<String, Record> split = new FlatMapOperator<>(line -> {
+            List<String> row = Csv.row(line, width);
+            if (row == null) return List.of();
+            Object[] cells = row.toArray();
             for (int i = 0; i < cells.length; i++) cells[i] = clean((String) cells[i]);
-            return new Record(cells);
+            return List.of(new Record(cells));
         }, String.class, Record.class);
         source.connectTo(0, dataLines, 0);
         dataLines.connectTo(0, split, 0);

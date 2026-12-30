@@ -56,6 +56,8 @@ public class Query {
         Ref ref;
         String op;
         final ArrayList<Object> values = new ArrayList<>();
+        /** For 'contains', prepared once. Doing this for every row let a long text make a query very slow. */
+        String lowerCase;
 
         boolean test(Object actual) {
             if (actual == null) return false;
@@ -63,8 +65,7 @@ public class Query {
                 case "in": return values.contains(actual);
                 case "eq": return actual.equals(values.get(0));
                 case "ne": return !actual.equals(values.get(0));
-                case "contains":
-                    return actual.toString().toLowerCase().contains(values.get(0).toString().toLowerCase());
+                case "contains": return actual.toString().toLowerCase().contains(this.lowerCase);
                 default:
             }
             @SuppressWarnings("unchecked")
@@ -86,6 +87,12 @@ public class Query {
     }
 
     private static final int MAX_JOINS = 3;
+    /** Generous for real questions, and small enough that no question can keep the server busy for long. */
+    private static final int MAX_TEXT = 200;
+    private static final int MAX_LIST = 200;
+    private static final int MAX_FILTERS = 20;
+    private static final int MAX_GROUP_BY = 10;
+    private static final int MAX_AGGREGATES = 20;
     private static final Set<String> OPS = Set.of("eq", "ne", "lt", "le", "gt", "ge", "in", "contains");
     private static final Set<String> FNS = Set.of("count", "sum", "avg", "min", "max");
 
@@ -100,6 +107,9 @@ public class Query {
     boolean trend;
 
     Query(Catalog catalog, JsonNode json) {
+        atMost(MAX_FILTERS, json.path("filters"), "filters");
+        atMost(MAX_GROUP_BY, json.path("group_by"), "group_by columns");
+        atMost(MAX_AGGREGATES, json.path("aggregates"), "aggregates");
         this.main = dataset(catalog, json.path("dataset").asText());
 
         // "join" is the older way to write a list with one lookup dataset.
@@ -125,8 +135,10 @@ public class Query {
             if (!OPS.contains(filter.op)) throw new UserError("Unknown filter op. Use one of " + sorted(OPS) + ".");
             JsonNode value = f.path("value");
             if (value.isArray() != filter.op.equals("in")) throw new UserError("Only 'in' takes a list, and it needs one.");
+            atMost(MAX_LIST, value, "values in a list");
             if (value.isArray()) value.forEach(v -> filter.values.add(literal(filter.ref, v)));
             else filter.values.add(literal(filter.ref, value));
+            if (filter.op.equals("contains")) filter.lowerCase = filter.values.get(0).toString().toLowerCase();
             this.filters.add(filter);
         }
 
@@ -178,8 +190,9 @@ public class Query {
         for (Column c : new Column[]{left, right}) {
             if (c.access == Access.AGGREGATE) throw new UserError("Column '" + c.name + "' cannot be a join key.");
         }
-        // A repeated key would multiply rows, and so make small groups look large.
-        if (!right.unique) {
+        // A repeated key would multiply rows, and so make small groups look large. In noise mode, whether people repeat is
+        // private, so it must not show in an error; there the limits per person make a repeated key harmless.
+        if (!right.unique && join.dataset.protection == null) {
             throw new UserError("Join onto a lookup dataset: '" + join.dataset.name + "." + right.name + "' is not unique.");
         }
         join.left = new Ref(leftName, source, left.index, false);
@@ -190,6 +203,10 @@ public class Query {
     /** Dataset number 0 is the main one, the others are in the order in which they are joined. */
     Dataset source(int number) {
         return number == 0 ? this.main : this.joins.get(number - 1).dataset;
+    }
+
+    void requireSameColumns() {
+        for (int i = 0; i <= this.joins.size(); i++) Sources.requireSameColumns(source(i));
     }
 
     List<String> labels() {
@@ -272,9 +289,14 @@ public class Query {
         return ref;
     }
 
+    private static void atMost(int limit, JsonNode list, String what) {
+        if (list.size() > limit) throw new UserError("At most " + limit + " " + what + " are allowed.");
+    }
+
     private static Object literal(Ref ref, JsonNode v) {
         if (!ref.number) {
             if (!v.isValueNode() || v.isNull()) throw new UserError("Filter value for '" + ref.label + "' must be text.");
+            if (v.asText().length() > MAX_TEXT) throw new UserError("A filter value can have at most " + MAX_TEXT + " characters.");
             return v.asText();
         }
         if (!v.isNumber()) throw new UserError("Filter value for '" + ref.label + "' must be a number.");

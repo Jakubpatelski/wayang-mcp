@@ -36,6 +36,7 @@ import java.util.TimeZone;
 public class Engine {
 
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final int MAX_REQUEST = 100_000;
 
     private final Catalog catalog;
     private final WayangContext wayang;
@@ -101,14 +102,17 @@ public class Engine {
         for (String line; (line = in.readLine()) != null; ) {
             Map<String, Object> reply;
             try {
+                if (line.length() > MAX_REQUEST) throw new UserError("The question is too long.");
                 reply = engine.handle(JSON.readTree(line));
             } catch (UserError e) {
                 reply = Map.of("error", e.getMessage());
             } catch (Throwable t) {
                 // Exception texts can quote data, so they stay in the local log.
                 t.printStackTrace();
-                reply = Map.of("error", "The query failed inside Wayang. Details are in the server log.");
+                // Whether a query fails or is too slow can depend on the data, so the server has one message for both.
+                reply = Map.of("failed", true);
             }
+            Csv.logDropped();
             replies.println(JSON.writeValueAsString(reply));
         }
         System.exit(0);
@@ -141,6 +145,8 @@ public class Engine {
             if (c.access == Catalog.Access.HIDDEN) continue;
             Map<String, Object> column = ordered("name", c.name, "type", c.type.name().toLowerCase(),
                     "access", c.access.name().toLowerCase(), "unique", c.unique, "description", c.description);
+            // Whether values repeat is an exact fact about the people in the data.
+            if (d.protection != null) column.remove("unique");
             if (d.protection != null && c.lower != null) {
                 column.put("lower", c.lower);
                 column.put("upper", c.upper);
@@ -158,6 +164,7 @@ public class Engine {
         // Wayang's choice depends on the size of the data, and looking is free, so it could leak without limit.
         if (Privacy.protects(q)) throw new UserError("Policy: plans are not shown for data that is protected with noise.");
         Postgres.configure(this.wayang.getConfiguration(), q);
+        q.requireSameColumns();
         ExecutionPlan plan = this.wayang.buildInitialExecutionPlan(
                 "mcp-explain", Planner.plan(q, this.catalog.minGroupSize, new ArrayList<>()));
         return ordered("available_platforms", this.catalog.platforms, "stages", stages(plan.toJsonList()));
@@ -175,31 +182,27 @@ public class Engine {
 
     private Map<String, Object> query(Query q) {
         Postgres.configure(this.wayang.getConfiguration(), q);
+        q.requireSameColumns();
         if (Privacy.protects(q)) return this.noisy.run(q);
         int k = this.catalog.minGroupSize;
         Collection<Group> groups = Collections.synchronizedList(new ArrayList<>());
         PlanCapture capture = new PlanCapture();
         long start = System.nanoTime();
         this.wayang.execute("mcp-query", capture, Planner.plan(q, k, groups));
+        q.requireSameColumns(); // the data could have been replaced meanwhile
         long millis = (System.nanoTime() - start) / 1_000_000;
 
-        boolean suppressed = false;
         List<List<Object>> rows = new ArrayList<>();
         for (Group g : groups) {
-            if (g.subjects.size() < k) {
-                suppressed = true;
-                continue;
-            }
+            if (!g.people.enough(k)) continue;
             List<Object> row = new ArrayList<>();
             Collections.addAll(row, g.key);
             for (int i = 0; i < q.aggregates.size(); i++) {
                 Query.Aggregate a = q.aggregates.get(i);
                 Group.Cell c = g.cells[i];
                 if (a.ref == null) row.add(g.rows);
-                else if (c.subjects.size() < k) { // enough rows, but too few of them have a value
-                    row.add(null);
-                    suppressed = true;
-                } else row.add(result(a.fn, c));
+                else if (!c.people.enough(k)) row.add(null); // enough rows, but too few of them have a value
+                else row.add(result(a.fn, c));
             }
             rows.add(row);
         }
@@ -209,8 +212,9 @@ public class Engine {
         if (q.orderBy == null) sortByBucket(q, rows);
         boolean truncated = rows.size() > q.limit;
         List<List<Object>> released = truncated ? rows.subList(0, q.limit) : rows;
+        // Not whether a group was left out: that would tell if a person with a certain value exists.
         Map<String, Object> reply = ordered("columns", labels, "rows", released,
-                "truncated", truncated, "small_groups_suppressed", suppressed,
+                "truncated", truncated, "small_groups_suppressed", k > 1 ? "possibly" : false,
                 "platforms_used", capture.platforms(), "wayang_ms", millis);
         // From here on only released rows are used, so a trend cannot reveal more than they do.
         if (q.trend) reply.put("trends", truncated ? "Not calculated: too many rows. Use wider buckets or filters."
@@ -231,9 +235,11 @@ public class Engine {
 
     private Map<String, Object> cluster(Clustering c) {
         Postgres.configure(this.wayang.getConfiguration(), c.query);
+        c.query.requireSameColumns();
         PlanCapture capture = new PlanCapture();
         long start = System.nanoTime();
         List<Map<String, Object>> groups = c.run(plan -> this.wayang.execute("mcp-cluster", capture, plan));
+        c.query.requireSameColumns();
         long millis = (System.nanoTime() - start) / 1_000_000;
         return ordered("groups", groups, "note", c.note(), "platforms_used", capture.platforms(), "wayang_ms", millis);
     }

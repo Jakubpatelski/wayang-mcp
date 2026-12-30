@@ -77,9 +77,14 @@ final class Postgres {
 
     /** Reads the schema from PostgreSQL's own lists, which needs no permission to read the table's data. */
     static Map<String, Sources.Format> schema(Catalog.Dataset d) throws SQLException {
+        String[] parts = d.table.split("\\.", 2); // "customers" or "sales.customers"
+        d.table = parts.length == 1 ? quote(parts[0]) : quote(parts[0]) + "." + quote(parts[1]);
+        return columns(d);
+    }
+
+    /** The columns of d.table, which is already quoted. */
+    static Map<String, Sources.Format> columns(Catalog.Dataset d) throws SQLException {
         try (java.sql.Connection db = d.database.connect()) {
-            String[] parts = d.table.split("\\.", 2); // "customers" or "sales.customers"
-            String quoted = parts.length == 1 ? quote(parts[0]) : quote(parts[0]) + "." + quote(parts[1]);
             Map<String, Sources.Format> columns = new LinkedHashMap<>();
             try (PreparedStatement query = db.prepareStatement(
                     "SELECT n.nspname, c.relname, a.attname, t.typtype = 'e', a.atttypid::regtype::text"
@@ -87,7 +92,7 @@ final class Postgres {
                             + " JOIN pg_attribute a ON a.attrelid = c.oid JOIN pg_type t ON t.oid = a.atttypid"
                             + " WHERE c.oid = to_regclass(?) AND c.relkind IN ('r', 'p', 'v', 'm', 'f')"
                             + " AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum")) {
-                query.setString(1, quoted);
+                query.setString(1, d.table);
                 ResultSet r = query.executeQuery();
                 while (r.next()) {
                     d.table = quote(r.getString(1)) + "." + quote(r.getString(2)); // the exact table, from now on

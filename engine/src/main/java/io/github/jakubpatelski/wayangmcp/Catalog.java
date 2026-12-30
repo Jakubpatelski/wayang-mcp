@@ -65,6 +65,8 @@ public class Catalog {
         /** The data file; null for a database. */
         Path file;
         public String headerLine;
+        /** The columns as they were at start-up; see {@link Sources#requireSameColumns}. */
+        String shape;
         Sources.Kind kind = Sources.Kind.CSV;
         /** For PostgreSQL only: where the table is, and its full, quoted name. */
         Postgres.Database database;
@@ -121,11 +123,8 @@ public class Catalog {
         if (d.kind != Sources.Kind.POSTGRES) d.file = file;
         if (d.kind == Sources.Kind.CSV) {
             d.url = file.toUri().toString();
-            try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-                d.headerLine = reader.readLine();
-            }
+            d.headerLine = Csv.header(file);
             if (d.headerLine == null) throw new IllegalStateException(d.name + ": file is empty");
-            d.headerLine = Csv.stripBom(d.headerLine);
             d.fields = Csv.split(d.headerLine);
         } else {
             if (d.kind == Sources.Kind.PARQUET) {
@@ -165,6 +164,7 @@ public class Catalog {
             }
             if (column.unique) Sources.checkUnique(d, column);
         }
+        d.shape = Sources.shape(d, schema);
         if (node.hasNonNull("subject")) {
             d.subject = d.columns.get(node.get("subject").asText());
             if (d.subject == null) throw new IllegalStateException(d.name + ": 'subject' is not a listed column");
@@ -178,9 +178,9 @@ public class Catalog {
         try (BufferedReader reader = Files.newBufferedReader(csv, StandardCharsets.UTF_8)) {
             reader.readLine();
             for (String line; (line = reader.readLine()) != null; ) {
-                List<String> cells = Csv.split(line);
+                List<String> cells = line.isEmpty() ? null : Csv.row(line, d.fields.size());
                 // Trimmed, because the join compares trimmed keys.
-                if (index < cells.size() && !seen.add(cells.get(index).trim())) {
+                if (cells != null && !seen.add(cells.get(index).trim())) {
                     throw new IllegalStateException(d.name + ": a column marked unique has repeated values");
                 }
             }

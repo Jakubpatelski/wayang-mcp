@@ -35,6 +35,9 @@ final class NoisyQuery {
     /** Per question, the chance that a group is shown although one person alone could make it appear. */
     static final double DELTA = 1e-6;
 
+    /** Longer than most questions on Java Streams take, and short enough not to annoy. */
+    private static final long TIME_STEP_MILLIS = 500;
+
     private static final ObjectMapper JSON = new ObjectMapper();
 
     /** A finished answer, before sorting and limiting. */
@@ -43,6 +46,10 @@ final class NoisyQuery {
         final List<List<Object>> rows = new ArrayList<>();
         long smallestGroup;
     }
+
+    /** Always the same text, so it says nothing about the data. */
+    private static final String NOTE = "Numbers of people close to groups_shown_from_about are probably too high, by more "
+            + "than margin_95 says: smaller groups are only seen when their noise happened to be large.";
 
     private final Catalog catalog;
     private final Privacy privacy;
@@ -66,10 +73,30 @@ final class NoisyQuery {
         boolean repeated = answer != null;
         if (!repeated) {
             this.privacy.budget.spend(Privacy.charged(q), this.privacy.epsilonPerQuery); // always before looking at data
-            answer = answer(q);
+            long start = System.nanoTime();
+            try {
+                answer = answer(q);
+            } finally {
+                waitForNextStep(start);
+            }
             this.answers.put(question, answer);
         }
         return reply(q, answer, repeated);
+    }
+
+    /**
+     * Reply only after a whole number of steps, also when the question fails. Most questions on small data then take the
+     * same time, whatever is in the data. This makes measuring harder, but not impossible: work that takes longer
+     * than a step still shows as an extra step.
+     */
+    private static void waitForNextStep(long start) {
+        long step = TIME_STEP_MILLIS * 1_000_000;
+        long wait = step - (System.nanoTime() - start) % step;
+        try {
+            Thread.sleep(wait / 1_000_000, (int) (wait % 1_000_000));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private Answer answer(Query q) {
@@ -78,6 +105,7 @@ final class NoisyQuery {
         q.aggregates.forEach(a -> measures.add(new PersonPlanner.Measure(a)));
         Collection<PersonPlanner.Part> parts = Collections.synchronizedList(new ArrayList<>());
         this.wayang.accept(PersonPlanner.plan(q, measures, limits, parts));
+        q.requireSameColumns(); // the data could have been replaced meanwhile
 
         List<PersonPlanner.Part> groups = new ArrayList<>(parts);
         // Without this, "no answer at all" would say for certain that nobody matches the filters.
@@ -180,7 +208,7 @@ final class NoisyQuery {
         // Nothing here may depend on what was left out. The platform and the time do, so they go to the local log only.
         return Engine.ordered("columns", labels, "rows", shown, "truncated", truncated,
                 "noisy", true, "margin_95", margins,
-                "small_groups_suppressed", "possibly", "groups_shown_from_about", answer.smallestGroup,
+                "small_groups_suppressed", "possibly", "groups_shown_from_about", answer.smallestGroup, "note", NOTE,
                 "one_person_counts_for_at_most", Engine.ordered("rows_per_group", limits.maxRows, "groups", limits.maxGroups),
                 "repeated_answer", repeated, "privacy_budget", budgets);
     }
@@ -190,7 +218,8 @@ final class NoisyQuery {
         BigDecimal left = this.privacy.budget.remaining(key);
         return Engine.ordered("remaining", left, "total", this.privacy.epsilonBudget,
                 "per_question", this.privacy.epsilonPerQuery,
-                "questions_left", left.divideToIntegralValue(this.privacy.epsilonPerQuery).longValue());
+                "questions_left", Math.min(this.privacy.budget.questionsLeft(key),
+                        left.divideToIntegralValue(this.privacy.epsilonPerQuery).longValue()));
     }
 
     /** The same text for the same question. Sorting and limit are not in it: they do not need the data again. */

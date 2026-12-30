@@ -245,7 +245,8 @@ def summarise(policy, results, args):
 
 - **Everybody at once:** of {everybody[0]["true"]} people with a unique department, city and hire year, the salary of
   {statistics.median(r["estimate"] for r in everybody):g} was found to within 1 euro (median), with {everybody[0]["questions"]} questions in one session.
-- **Is there a small hidden department?** The reply gave it away in {exists.count(1)} of {len(exists)} trials.
+- **Is there a small hidden department?** The marker for small groups gave it away in {exists.count(1)} of {len(exists)} trials.
+  (The first attack is another way to find out.)
 
 ### What honest users lose
 

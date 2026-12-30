@@ -6,7 +6,7 @@ Three questions about this project, each with its own script. Build the engine f
 | Script | Question | Time |
 |---|---|---|
 | `speed.py` | Does Wayang choose the fastest platform (Java, Spark or Flink), and how much time is lost if not? | about 10 minutes; `--long` takes much longer |
-| `leaks.py` | What can an attacker learn with allowed questions, and what do the privacy rules cost honest users? | a few minutes |
+| `leaks.py` | What can an attacker learn with allowed questions, and what do the privacy rules cost honest users? | about 10 minutes, because noisy answers are delayed on purpose |
 | `questions.py` | Can Claude answer questions with these tools, and is it honest about what it cannot know? | under 2 minutes; `--all` for all questions |
 
 ```bash

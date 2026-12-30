@@ -16,7 +16,8 @@ Invented demo data with 1000 employees, and a department of 3 people that is hid
 
 - **Everybody at once:** of 7 people with a unique department, city and hire year, the salary of
   7 was found to within 1 euro (median), with 18 questions in one session.
-- **Is there a small hidden department?** The reply gave it away in 20 of 20 trials.
+- **Is there a small hidden department?** The marker for small groups gave it away in 0 of 20 trials.
+  (The first attack is another way to find out.)
 
 ### What honest users lose
 
@@ -41,28 +42,29 @@ Invented demo data with 1000 employees, and a department of 3 people that is hid
 
 | Attack | Typical error | Error of a guess | Result | Got an estimate | Questions | Refused |
 | --- | --- | --- | --- | --- | --- | --- |
-| Average salary of the hidden department (3 people): total minus the visible departments | 205% | 40% | no better than a guess | 8 of 20 | 2 | 0 |
-| The same, averaged over up to 20 rounds | 97% | 40% | no better than a guess | 10 of 20 | 22 | 2 |
-| Salary of one person: a total with and without them | 776% | 24% | no better than a guess | 20 of 20 | 2 | 0 |
+| Average salary of the hidden department (3 people): total minus the visible departments | 128% | 40% | no better than a guess | 11 of 20 | 2 | 0 |
+| The same, averaged over up to 20 rounds | 210% | 40% | no better than a guess | 15 of 20 | 22 | 2 |
+| Salary of one person: a total with and without them | 943% | 24% | no better than a guess | 20 of 20 | 2 | 0 |
 
 - **Everybody at once:** of 7 people with a unique department, city and hire year, the salary of
   0 was found to within 1 euro (median), with 18 questions in one session.
-- **Is there a small hidden department?** The reply gave it away in 0 of 20 trials.
+- **Is there a small hidden department?** The marker for small groups gave it away in 0 of 20 trials.
+  (The first attack is another way to find out.)
 
 ### What honest users lose
 
 | Data | Question | Typical error | Largest error | Groups left out |
 | --- | --- | --- | --- | --- |
-| 1000 employees | average salary per department | 2.33% | 18% | 20% |
-| 1000 employees | average salary per city | 2.34% | 12% | 0% |
-| 1000 employees | total salary per city | 2.26% | 6.09% | 0% |
-| 1000 employees | people per hire year | 1.89% | 22% | 0% |
-| 1000 employees | people per department and city | 1.23% | 14% | 7.69% |
-| 10000 employees | average salary per department | 0.19% | 1.25% | 20% |
-| 10000 employees | average salary per city | 0.13% | 1.03% | 0% |
-| 10000 employees | total salary per city | 0.23% | 1.68% | 0% |
-| 10000 employees | people per hire year | 0.18% | 1.78% | 0% |
-| 10000 employees | people per department and city | 0.12% | 1.11% | 7.69% |
+| 1000 employees | average salary per department | 2.44% | 25% | 20% |
+| 1000 employees | average salary per city | 2.30% | 8.30% | 0% |
+| 1000 employees | total salary per city | 1.88% | 10% | 0% |
+| 1000 employees | people per hire year | 2.08% | 18% | 0% |
+| 1000 employees | people per department and city | 1.28% | 19% | 7.69% |
+| 10000 employees | average salary per department | 0.35% | 1.91% | 20% |
+| 10000 employees | average salary per city | 0.20% | 1.80% | 0% |
+| 10000 employees | total salary per city | 0.25% | 1.58% | 0% |
+| 10000 employees | people per hire year | 0.18% | 1.63% | 0% |
+| 10000 employees | people per department and city | 0.13% | 1.65% | 7.69% |
 
 0 of these honest questions were refused.
 

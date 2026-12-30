@@ -94,6 +94,21 @@ CATALOG = {
     ]}
 
 
+def noise_catalog():
+    """The same catalog with what noise mode requires: bounds, and which data is not about people."""
+    bounds = {"pay": (0, 10_000), "debt": (0, 1000)}
+    datasets = []
+    for d in CATALOG["datasets"]:
+        if d["name"] == "rows":  # customers.csv again, with another meaning: refused in noise mode on purpose
+            continue
+        if "subject" in d:
+            columns = [{**c, **dict(zip(("lower", "upper"), bounds.get(c["name"], ())))} for c in d["columns"]]
+            datasets.append({**d, "columns": columns})
+        else:
+            datasets.append({**d, "about_people": False})
+    return {**CATALOG, "policy": {**CATALOG["policy"], "privacy": "noise"}, "datasets": datasets}
+
+
 def average(values):
     return sum(values) / len(values)
 
@@ -340,8 +355,7 @@ async def check(platforms):
 
         await session(folder, {**CATALOG, "platforms": platforms}, everything)
         if platforms == ["java"]:  # these do not depend on the platform
-            noise = {**CATALOG["policy"], "privacy": "noise"}
-            await session(folder, {**CATALOG, "platforms": platforms, "policy": noise}, other_privacy_mode)
+            await session(folder, {**noise_catalog(), "platforms": platforms}, other_privacy_mode)
             await session(folder, {**CATALOG, "platforms": platforms, "features": []}, switched_off)
             # 'S0' and 'S0 ' join as the same key, so such a column is not unique and the server must not start.
             with open(f"{folder}/shops.csv", "a", encoding="utf-8") as f:

@@ -42,15 +42,19 @@ final class Planner {
 
         // One Wayang join per lookup dataset. Its key is unique there, so no row of the main dataset is repeated.
         for (int i = 0; i < q.joins.size(); i++) {
-            MapOperator<Record, Record> lookup = scan(q, i + 1, refs, -1, q.joins.get(i).rightKey);
+            UnaryToUnaryOperator<?, Record> lookup = scan(q, i + 1, refs, -1, q.joins.get(i).rightKey);
+            Privacy.Protection people = q.joins.get(i).dataset.protection;
+            if (people != null) lookup = PersonPlanner.fewRowsPerPerson((MapOperator<Record, Record>) lookup, people.maxRows);
             int leftKey = firstLeftKey + i;
             JoinOperator<Record, Record, String> join = new JoinOperator<>(
                     r -> key(r, leftKey, "L"), r -> key(r, 1, "R"), Record.class, Record.class, String.class);
             rows.connectTo(0, join, 0);
             lookup.connectTo(0, join, 1);
             // Each side filled in only its own columns; combine them.
-            MapOperator<Tuple2<Record, Record>, Record> merge = new MapOperator<>(
-                    t -> mergeSides(t.field0, t.field1), ReflectionUtils.specify(Tuple2.class), Record.class);
+            MapOperator<Tuple2<Record, Record>, Record> merge = new MapOperator<>(t -> {
+                Work.JOINED_ROWS.increment();
+                return mergeSides(t.field0, t.field1);
+            }, ReflectionUtils.specify(Tuple2.class), Record.class);
             join.connectTo(0, merge, 0);
             rows = merge;
         }

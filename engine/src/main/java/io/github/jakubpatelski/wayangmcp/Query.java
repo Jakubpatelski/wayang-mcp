@@ -60,12 +60,13 @@ public class Query {
         String lowerCase;
 
         boolean test(Object actual) {
+            Work.FILTER_TESTS.increment();
             if (actual == null) return false;
             switch (op) {
                 case "in": return values.contains(actual);
                 case "eq": return actual.equals(values.get(0));
                 case "ne": return !actual.equals(values.get(0));
-                case "contains": return actual.toString().toLowerCase().contains(this.lowerCase);
+                case "contains": return lower(actual.toString()).contains(this.lowerCase);
                 default:
             }
             @SuppressWarnings("unchecked")
@@ -77,6 +78,13 @@ public class Query {
                 default: return c >= 0;
             }
         }
+    }
+
+    /** Letter by letter. String.toLowerCase is very slow for a long text with many Greek capital sigmas. */
+    private static String lower(String s) {
+        StringBuilder b = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) b.append(Character.toLowerCase(s.charAt(i)));
+        return b.toString();
     }
 
     static class Aggregate implements Serializable {
@@ -138,7 +146,7 @@ public class Query {
             atMost(MAX_LIST, value, "values in a list");
             if (value.isArray()) value.forEach(v -> filter.values.add(literal(filter.ref, v)));
             else filter.values.add(literal(filter.ref, value));
-            if (filter.op.equals("contains")) filter.lowerCase = filter.values.get(0).toString().toLowerCase();
+            if (filter.op.equals("contains")) filter.lowerCase = lower(filter.values.get(0).toString());
             this.filters.add(filter);
         }
 

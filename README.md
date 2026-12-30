@@ -167,6 +167,13 @@ data matters.
 noise that is large enough to hide the largest possible person. A group is shown only if its *noisy* number of people is
 large enough, so small groups are usually left out. Rows, margins and averages are calculated from noisy numbers only.
 
+**Joining two datasets about people** is possible on the person only. Before the join, each person keeps at most
+`max_rows_per_person` rows of the lookup dataset that pass the filters, chosen at random for every question. So with the
+default 1, somebody with five hospital visits is joined with one random visit. The guarantee stays the same: the choice
+depends on this person's rows only, and the two limits above are applied after the join. Without this step, someone with
+6,000 rows in both datasets would give 36 million joined rows, and the waiting time would show it. A dataset about people
+cannot be joined with itself.
+
 **What `public` means here.** The model may filter and group by the column, and sees a value once enough people share it.
 Counts and sums of public columns are noisy too, and `min` and `max` are refused, because they are one person's value.
 
@@ -184,7 +191,12 @@ answer if they changed. Check the settings and restart it after changing columns
 - **Time.** How long an answer takes, and whether it fails or runs out of time, depends on the data and is outside the
   guarantee. In principle it can answer a yes/no question about one person. The known ways to do that are closed:
   long filters are refused, every filter is tested on every row, noisy replies wait for a whole number of half seconds,
-  and failing looks the same as being too slow. That makes it harder, not impossible.
+  and failing looks the same as being too slow. That makes it harder, not impossible: rows that pass the filters still
+  cost a little more than rows that do not. This matters if **one person has very many rows**. On the test laptop the
+  difference was about 35 ms for one person with 100,000 rows and 100 ms with 300,000, in a join with many columns.
+  Someone who adds filters until the answer takes almost half a second can then see an extra step. Without a join it
+  was about 20 ms with 100,000 rows, 75 ms with 300,000 and 250 ms with 1,000,000. Slower computers, and a high `max_rows_per_person`, show it with fewer rows. Do not use
+  noise mode if one person can have tens of thousands of rows.
 - An AI app that can read or write files can read the data and the budget file itself. Keep both out of its reach.
 - A copy of a data file has its own budget, and so does the same file in a catalog in another folder. Changing the data
   does not give a new budget.
@@ -221,6 +233,7 @@ datasets. Every reset weakens the guarantee: old and new answers together reveal
 | `engine/.../Clustering.java` | k-means as a Wayang loop |
 | `engine/.../Privacy.java` | Noise mode: settings, and the gate that refuses every analysis it does not know |
 | `engine/.../PersonPlanner.java` | Noise mode: the Wayang plan that limits what one person can add |
+| `engine/.../Draw.java`, `Work.java` | Noise mode: keeps a few random rows or groups per person; counts work for the tests |
 | `engine/.../NoisyQuery.java`, `Noise.java` | Noise mode: adds the noise, leaves out groups, writes the reply |
 | `engine/.../Budget.java` | Noise mode: how much has been asked |
 

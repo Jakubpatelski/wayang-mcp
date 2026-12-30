@@ -174,10 +174,12 @@ public class Engine {
     private void runPrivately(WayangPlan plan) {
         PlanCapture capture = new PlanCapture();
         long start = System.nanoTime();
+        Work.report(); // start at zero, also after a query that failed
         this.wayang.execute("mcp-noisy-query", capture, plan);
         List<Object> platforms = new ArrayList<>();
         capture.stages.forEach(s -> platforms.add(s.get("platform")));
-        System.err.println("Noisy query ran on " + platforms + " in " + (System.nanoTime() - start) / 1_000_000 + " ms");
+        System.err.println("Noisy query ran on " + platforms + " in " + (System.nanoTime() - start) / 1_000_000 + " ms; "
+                + Work.report());
     }
 
     private Map<String, Object> query(Query q) {

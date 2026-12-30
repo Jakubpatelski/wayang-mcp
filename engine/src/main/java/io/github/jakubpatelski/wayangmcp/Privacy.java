@@ -208,6 +208,10 @@ final class Privacy {
         }
         for (Query.Join j : q.joins) {
             if (j.dataset.protection == null) continue;
+            // It has no use here: every column is available without the join.
+            if (j.dataset.protection.budgetKey.equals(q.main.protection.budgetKey)) {
+                throw new UserError("Policy: data about people cannot be joined with itself in this privacy mode.");
+            }
             // Matched on the person, every joined row is about one person, and the limits per person still hold.
             boolean samePerson = q.main.subject != null && j.dataset.subject != null && j.left.source == 0
                     && j.left.index == q.main.subject.index && j.rightKey == j.dataset.subject.index;

@@ -198,6 +198,8 @@ def error(r, field="estimate"):
 
 
 def percent(x):
+    if 0 < x < 0.0001:
+        return "<0.01%"  # answers are rounded to cents
     return "0%" if x == 0 else f"{x:.2%}" if x < 0.1 else f"{x:.0%}"
 
 

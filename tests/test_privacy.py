@@ -12,6 +12,7 @@ import io
 import json
 import os
 import random
+import re
 import signal
 import statistics
 import subprocess
@@ -22,6 +23,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from mcp import Client, StdioServerParameters
+from mcp.client.stdio import stdio_client
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "server"))
@@ -45,12 +47,13 @@ def catalog(epsilon=0.5, budget=50, **policy):
 
 
 @asynccontextmanager
-async def server(folder, settings):
+async def server(folder, settings, log=sys.stderr):
     """A new server process. The budget file in the folder stays, as after a restart."""
     path = Path(folder, "catalog.json")
     path.write_text(json.dumps(settings))
     env = {**os.environ, "WAYANG_MCP_CATALOG": str(path)}
-    async with Client(StdioServerParameters(command=sys.executable, args=[str(ROOT / "server/server.py")], env=env)) as client:
+    process = StdioServerParameters(command=sys.executable, args=[str(ROOT / "server/server.py")], env=env)
+    async with Client(stdio_client(process, errlog=log)) as client:
         async def call(tool, **args):
             r = await client.call_tool(tool, args)
             text = r.content[0].text
@@ -311,6 +314,51 @@ async def slow_questions(folder):
                 assert time.monotonic() - start >= 0.5, "replies wait for a fixed step"
     forget_budget(folder)
     print("  slow filters are refused, failures all look the same")
+
+
+async def work_does_not_multiply(folder):
+    """The work for a question must not show whether somebody with many rows matches. Counted in rows, not in seconds."""
+    many, others = 3000, 500
+    for name in ("stays", "tests"):
+        with open(f"{folder}/data/{name}.csv", "w") as f:
+            f.write("person,ward,result\n")
+            f.writelines(f"p{i},common,r{i % 3}\n" for i in range(others))
+            f.writelines(f"whale,rare,r{i}\n" for i in range(many))
+    rows = many + others
+    columns = [{"name": "person", "access": "key"}, {"name": "ward", "access": "public"}, {"name": "result", "access": "public"}]
+    join = {"dataset": "tests", "left_column": "person", "right_column": "person"}
+
+    for limit in (1, 3):
+        settings = catalog()
+        settings["datasets"] = [{"name": n, "path": f"data/{n}.csv", "subject": "person", "max_rows_per_person": limit,
+                                 "columns": columns} for n in ("stays", "tests")]
+        settings["datasets"].append({**settings["datasets"][0], "name": "same_file"})
+        log_file = Path(folder, "log.txt")
+        with open(log_file, "w") as log:
+            async with server(folder, settings, log) as ask:
+                async def work(ward, **query):
+                    """(filter tests, joined rows) of a question with two filters, of which the first decides."""
+                    filters = [{"column": "ward", "op": "eq", "value": ward}, {"column": "result", "op": "ne", "value": "x"}]
+                    r = await ask(dataset="stays", filters=filters, **query)
+                    assert "rows" in r, r
+                    line = [x for x in log_file.read_text().splitlines() if "filter tests" in x][-1]
+                    return tuple(map(int, re.search(r"filter tests: (\d+), joined rows: (\d+)", line).groups()))
+
+                # Every filter is tested on every row, also when an earlier filter already said no.
+                assert await work("nobody") == await work("rare") == (2 * rows, 0)
+                assert await work("nobody", join=join) == (2 * rows, 0)
+                # Without the limit before the join this would be 3000 * 3000 rows.
+                assert await work("rare", join=join) == (2 * rows, limit * many)
+                assert await work("common", join=join) == (2 * rows, others)
+
+                left = await ask.left("stays")
+                for itself in ("stays", "same_file"):
+                    text = await ask(dataset="stays", join={**join, "dataset": itself})
+                    assert "cannot be joined with itself" in text, text
+                assert await ask.left("stays") == left, "refused questions are free"
+        log_file.unlink()
+        forget_budget(folder)
+    print("  the work grows with the rows of one person, not with their square; every filter is tested on every row")
 
 
 async def threshold_leaks(folder):
@@ -583,6 +631,7 @@ async def main():
         await budget(tmp)
         await replaced_file(tmp)
         await slow_questions(tmp)
+        await work_does_not_multiply(tmp)
         await threshold_leaks(tmp)
         await odd_csv_lines(tmp)
         for platforms in (["java"], ["spark"]):

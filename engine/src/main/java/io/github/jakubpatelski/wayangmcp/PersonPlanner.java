@@ -11,15 +11,11 @@ import org.apache.wayang.basic.operators.LocalCallbackSink;
 import org.apache.wayang.basic.operators.MapOperator;
 import org.apache.wayang.basic.operators.ReduceByOperator;
 import org.apache.wayang.core.plan.wayangplan.WayangPlan;
+import org.apache.wayang.core.util.ReflectionUtils;
 
 import java.io.Serializable;
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -74,8 +70,6 @@ final class PersonPlanner {
     static final class Part implements Serializable {
         Object[] key;
         String person;
-        /** Random number that decides which groups a person stays in. */
-        long ticket;
         long people;
         long[] n;
         long[] steps;
@@ -103,24 +97,6 @@ final class PersonPlanner {
         }
     }
 
-    static final class Person implements Serializable {
-        final String id;
-        final ArrayList<Part> parts = new ArrayList<>();
-
-        Person(String id) {
-            this.id = id;
-        }
-
-        static Person merge(Person a, Person b, int maxGroups) {
-            Person p = new Person(a.id);
-            p.parts.addAll(a.parts);
-            p.parts.addAll(b.parts);
-            p.parts.sort(Comparator.comparingLong(part -> part.ticket));
-            while (p.parts.size() > maxGroups) p.parts.remove(p.parts.size() - 1);
-            return p;
-        }
-    }
-
     static WayangPlan plan(Query q, ArrayList<Measure> measures, Privacy.Protection limits, Collection<Part> out) {
         List<Query.Ref> refs = new ArrayList<>(q.groupBy);
         q.aggregates.forEach(a -> refs.add(a.ref));
@@ -137,11 +113,12 @@ final class PersonPlanner {
                 r -> r.getField(0) == null ? List.of() : List.of(toPart(r, groups, measures)), Record.class, Part.class);
         ReduceByOperator<Part, String> perPersonAndGroup = new ReduceByOperator<>(
                 p -> p.person.length() + ":" + p.person + p.groupKey(), Part::add, String.class, Part.class);
-        MapOperator<Part, Person> limitRows = new MapOperator<>(
-                p -> toPerson(p, measures, maxRows, seed), Part.class, Person.class);
-        ReduceByOperator<Person, String> limitGroups = new ReduceByOperator<>(
-                p -> p.id, (a, b) -> Person.merge(a, b, maxGroups), String.class, Person.class);
-        FlatMapOperator<Person, Part> parts = new FlatMapOperator<>(p -> p.parts, Person.class, Part.class);
+        Class<Draw<Part>> draw = ReflectionUtils.specify(Draw.class);
+        MapOperator<Part, Draw<Part>> limitRows = new MapOperator<>(
+                p -> Draw.of(p.person, limitRows(p, measures, maxRows), seed, p.groupKey()), Part.class, draw);
+        ReduceByOperator<Draw<Part>, String> limitGroups = new ReduceByOperator<>(
+                d -> d.person, (a, b) -> Draw.merge(a, b, maxGroups), String.class, draw);
+        FlatMapOperator<Draw<Part>, Part> parts = new FlatMapOperator<>(d -> d.items, draw, Part.class);
         ReduceByOperator<Part, String> perGroup =
                 new ReduceByOperator<>(Part::groupKey, Part::add, String.class, Part.class);
         LocalCallbackSink<Part> sink = LocalCallbackSink.createCollectingSink(out, Part.class);
@@ -153,6 +130,32 @@ final class PersonPlanner {
         parts.connectTo(0, perGroup, 0);
         perGroup.connectTo(0, sink, 0);
         return new WayangPlan(sink);
+    }
+
+    /**
+     * For a lookup dataset about people, before the join: keep a few rows per person. Someone with 6000 rows in both
+     * datasets would otherwise have 36 million joined rows, and the time would show that this person matches the filters.
+     *
+     * <p>The guarantee stays the same. The join matches on the person, so the joined rows of one person still depend on
+     * nobody else, and the limits in {@link #plan} are applied to them afterwards.
+     */
+    static FlatMapOperator<Draw<Record>, Record> fewRowsPerPerson(MapOperator<Record, Record> lookup, int maxRows) {
+        byte[] seed = Noise.seed();
+        Class<Draw<Record>> draw = ReflectionUtils.specify(Draw.class);
+        FlatMapOperator<Record, Draw<Record>> start = new FlatMapOperator<>(r -> {
+            String person = (String) r.getField(1); // the join key
+            if (person == null) return List.of(); // matches nobody
+            Object[] row = r.getValues().clone();
+            row[0] = null; // not used in a lookup dataset
+            return List.of(Draw.of(person, r, seed, Group.keyString(row)));
+        }, Record.class, draw);
+        ReduceByOperator<Draw<Record>, String> few = new ReduceByOperator<>(
+                d -> d.person, (a, b) -> Draw.merge(a, b, maxRows), String.class, draw);
+        FlatMapOperator<Draw<Record>, Record> rows = new FlatMapOperator<>(d -> d.items, draw, Record.class);
+        lookup.connectTo(0, start, 0);
+        start.connectTo(0, few, 0);
+        few.connectTo(0, rows, 0);
+        return rows;
     }
 
     private static Part toPart(Record r, int groups, List<Measure> measures) {
@@ -170,7 +173,7 @@ final class PersonPlanner {
     }
 
     /** Someone with 60 rows and a limit of 1 counts as one row that has the average of the 60 values. */
-    static Person toPerson(Part all, List<Measure> measures, int maxRows, byte[] seed) {
+    static Part limitRows(Part all, List<Measure> measures, int maxRows) {
         Part p = new Part(all.key, all.n.length);
         p.person = all.person;
         p.people = 1;
@@ -179,21 +182,7 @@ final class PersonPlanner {
             long steps = all.n[i] <= maxRows ? all.steps[i] : Math.round((double) all.steps[i] * maxRows / all.n[i]);
             p.steps[i] = clamp(steps, maxRows * measures.get(i).maxSteps);
         }
-        p.ticket = ticket(seed, p.person.length() + ":" + p.person + p.groupKey());
-        Person person = new Person(p.person);
-        person.parts.add(p);
-        return person;
-    }
-
-    /** Random, but the same when a platform repeats a step, for example after a failure. */
-    private static long ticket(byte[] seed, String text) {
-        try {
-            MessageDigest hash = MessageDigest.getInstance("SHA-256");
-            hash.update(seed);
-            return ByteBuffer.wrap(hash.digest(text.getBytes(StandardCharsets.UTF_8))).getLong();
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return p;
     }
 
     private static long clamp(long value, long limit) {

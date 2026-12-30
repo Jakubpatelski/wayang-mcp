@@ -67,6 +67,7 @@ public class Engine {
                 case "flink":
                     try {
                         this.wayang.register(new FlinkSupport());
+                        // Wayang cannot send database rows to Flink directly; this lets it pass them on through Java.
                         this.wayang.register(Java.channelConversionPlugin());
                     } catch (NoClassDefFoundError e) { // left out of the desktop extension, like Spark
                         System.err.println("Flink is not installed; continuing without it.");
@@ -80,6 +81,11 @@ public class Engine {
             this.wayang.register(org.apache.wayang.postgres.Postgres.plugin());
         }
         if (catalog.platforms.isEmpty()) throw new IllegalStateException("No platform in the catalog is available.");
+        if (catalog.platforms.equals(List.of("flink"))
+                && catalog.datasets.values().stream().anyMatch(d -> d.kind == Sources.Kind.PARQUET)) {
+            throw new IllegalStateException("Wayang cannot read Parquet files with Flink. "
+                    + "Add \"java\" or \"spark\" to \"platforms\" in the catalog.");
+        }
     }
 
     public static void main(String[] args) throws Exception {

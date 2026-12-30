@@ -83,6 +83,24 @@ async def works_without_flink(classpath):
             assert not r.is_error and json.loads(r.content[0].text)["platforms_used"] == ["Java Streams"], r
 
 
+def parquet_needs_java_or_spark(classpath):
+    """Wayang has no Parquet reader for Flink; the server must say so when it starts, and not fail at every question."""
+    try:
+        import pyarrow
+        import pyarrow.parquet
+    except ImportError:
+        print("  Parquet check skipped: pyarrow is not installed")
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        pyarrow.parquet.write_table(pyarrow.table({"n": [1.0]}), f"{tmp}/n.parquet")
+        Path(tmp, "catalog.json").write_text(json.dumps({"platforms": ["flink"], "datasets": [
+            {"name": "n", "type": "parquet", "path": "n.parquet", "columns": [{"name": "n", "type": "number"}]}]}))
+        env = {**os.environ, "WAYANG_MCP_CATALOG": f"{tmp}/catalog.json", "WAYANG_MCP_CLASSPATH": classpath}
+        start = subprocess.run([sys.executable, str(ROOT / "server/server.py")], env=env, stdin=subprocess.DEVNULL,
+                               capture_output=True, text=True, timeout=60)
+        assert start.returncode != 0 and "cannot read Parquet files with Flink" in start.stderr, start
+
+
 classpath = os.environ["WAYANG_MCP_CLASSPATH"]
 for platforms, mode in ((["flink"], "auto"), (["java", "spark", "flink"], "auto")):
     print(platforms, mode)
@@ -95,4 +113,5 @@ with tempfile.TemporaryDirectory() as folder:
     demo(folder, ["flink"])
     asyncio.run(one_person_with_many_rows(folder, ["flink"]))
 asyncio.run(works_without_flink(classpath))
+parquet_needs_java_or_spark(classpath)
 print("flink: all checks passed")

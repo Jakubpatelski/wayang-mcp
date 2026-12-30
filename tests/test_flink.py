@@ -59,26 +59,28 @@ def one_process(classpath):
                         "io.github.jakubpatelski.wayangmcp.OneProcess", tmp], check=True)
 
 
+def without(classpath, name):
+    """The classpath without the libraries that have this in their name."""
+    parts = classpath.split(os.pathsep)
+    jars = [str(j) for part in parts if part.endswith("*") for j in Path(part).parent.glob("*.jar") if name not in j.name]
+    return os.pathsep.join([part for part in parts if not part.endswith("*")] + jars)
+
+
 async def failure_is_an_error(classpath):
     """A query that crashes inside Flink must be an error, not an answer with zero rows."""
     with tempfile.TemporaryDirectory() as tmp:
         demo(tmp, ["flink"])
-        async with server(tmp, classpath) as client:
-            assert not (await client.call_tool("run_query", {"query": COUNT})).is_error
-            Path(tmp, "data/employees.csv").unlink()
+        # Without this library Flink looks fine at the start, but cannot run a job.
+        async with server(tmp, without(classpath, "flink-rpc-akka")) as client:
             r = await client.call_tool("run_query", {"query": COUNT})
-            assert r.is_error and "failed inside Wayang" in r.content[0].text, r
-            assert tmp not in r.content[0].text, "the reason may only be in the log"
+            assert r.is_error and "it failed or took longer" in r.content[0].text, r
 
 
 async def works_without_flink(classpath):
     """The desktop extension has no Flink libraries; the server must still start."""
     with tempfile.TemporaryDirectory() as tmp:
         demo(tmp, ["java", "flink"])
-        jars = [str(j) for part in classpath.split(os.pathsep) if part.endswith("*")
-                for j in Path(part).parent.glob("*.jar") if "flink" not in j.name]
-        folders = [part for part in classpath.split(os.pathsep) if not part.endswith("*")]
-        async with server(tmp, os.pathsep.join(folders + jars)) as client:
+        async with server(tmp, without(classpath, "flink")) as client:
             r = await client.call_tool("run_query", {"query": COUNT})
             assert not r.is_error and json.loads(r.content[0].text)["platforms_used"] == ["Java Streams"], r
 

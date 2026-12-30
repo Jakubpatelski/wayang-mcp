@@ -3,7 +3,7 @@
 > **Unofficial prototype. Do not use it with sensitive data.** The privacy rules are basic (see [Limits](#limits)).
 > This is an independent project, not affiliated with or endorsed by the Apache Software Foundation.
 
-Lets an AI app ask questions about local CSV files. Wayang runs the query on your machine and only
+Lets an AI app ask questions about local CSV and Parquet files and PostgreSQL tables. Wayang runs the query on your machine and only
 aggregates (counts, sums, averages) go back to the model.
 
 ```
@@ -117,6 +117,40 @@ Set `subject` to the column that identifies a person. Groups with fewer than `mi
 left out. Without `subject`, every row counts as a different person, which is unsafe if people appear in several rows.
 If a joined dataset has a `subject` too, a group needs that many different people from each of them.
 
+### Parquet and PostgreSQL
+
+These need the project set up from source; the desktop extension leaves them out to stay small. One question can join CSV
+files, Parquet files and PostgreSQL tables.
+
+- **Parquet:** add `"type": "parquet"` and a `path` to the dataset.
+- **PostgreSQL:** make a database user that can read only the columns you want to use:
+
+  ```sql
+  CREATE ROLE wayang_reader LOGIN PASSWORD '...';
+  GRANT USAGE ON SCHEMA public TO wayang_reader;
+  GRANT SELECT (id, city, age) ON customers TO wayang_reader;
+  ```
+
+  Then add the connection and the dataset to `catalog.json`:
+
+  ```json
+  "connections": {
+    "shop": { "url": "jdbc:postgresql://localhost:5432/shop", "user": "wayang_reader", "password_env": "SHOP_PG_PASSWORD" }
+  },
+  "datasets": [
+    { "name": "customers", "type": "postgres", "connection": "shop", "table": "customers", "subject": "id", "columns": [
+      { "name": "id", "access": "key", "unique": true },
+      { "name": "city", "access": "public" },
+      { "name": "age", "type": "number", "access": "public" } ] }
+  ]
+  ```
+
+  Put the password in the environment variable `SHOP_PG_PASSWORD` (in `env` in the AI app's settings), never in the
+  catalog. For another schema, write `"table": "sales.customers"`. If the database cannot be reached when the server
+  starts, the server stops.
+
+Dates are shown as `2024-01-31`, and timestamps with a time zone in UTC. `unique` is checked only when the server starts.
+
 ## What the model can ask
 
 - **Joins:** up to three lookup datasets in one query (`joins`), also as a chain such as employees → departments →
@@ -148,8 +182,8 @@ With `"privacy": "noise"` (below), several joins, buckets, trends and clusters a
 ```
 
 *Epsilon* says how much an answer may reveal about one person: lower means more noise. These defaults allow 20 questions
-per dataset. Averages over hundreds of people stay useful. Groups of fewer than about 30 to 90 people are left out, and
-more aggregates in one question mean more noise. A total epsilon of 10 is a weak promise on paper; use 1 to 5 if the
+per dataset. Averages over hundreds of people stay useful. Groups of fewer than about 30 to 90 people are usually left out;
+more aggregates in one question mean more noise and a higher limit. A total epsilon of 10 is a weak promise on paper; use 1 to 5 if the
 data matters.
 
 **What noise mode needs.** The server does not start if something is missing.
@@ -168,8 +202,9 @@ noise that is large enough to hide the largest possible person. A group is shown
 large enough, so small groups are usually left out. Rows, margins and averages are calculated from noisy numbers only.
 
 **Joining two datasets about people** is possible on the person only. Before the join, each person keeps at most
-`max_rows_per_person` rows of the lookup dataset that pass the filters, chosen at random for every question. So with the
-default 1, somebody with five hospital visits is joined with one random visit. The guarantee stays the same: the choice
+`max_rows_per_person` (the setting of the lookup dataset) of its rows that pass the filters, chosen at random for every
+question. So with the default 1, somebody with five hospital visits is joined with one of them. Visits that look the same
+in the columns used count as one choice, so rare visits are picked too often and such answers can be skewed. The guarantee stays the same: the choice
 depends on this person's rows only, and the two limits above are applied after the join. Without this step, someone with
 6,000 rows in both datasets would give 36 million joined rows, and the waiting time would show it. A dataset about people
 cannot be joined with itself.
@@ -191,7 +226,7 @@ answer if they changed. Check the settings and restart it after changing columns
 - **Time.** How long an answer takes, and whether it fails or runs out of time, depends on the data and is outside the
   guarantee. In principle it can answer a yes/no question about one person. The known ways to do that are closed:
   long filters are refused, every filter is tested on every row, noisy replies wait for a whole number of half seconds,
-  and failing looks the same as being too slow. That makes it harder, not impossible: rows that pass the filters still
+  and failing gives the same message as being too slow. That makes it harder, not impossible: rows that pass the filters still
   cost a little more than rows that do not. This matters if **one person has very many rows**. On the test laptop the
   difference was about 35 ms for one person with 100,000 rows and 100 ms with 300,000, in a join with many columns.
   Someone who adds filters until the answer takes almost half a second can then see an extra step. Without a join it
@@ -229,6 +264,7 @@ datasets. Every reset weakens the guarantee: old and new answers together reveal
 | `engine/.../Planner.java` | Builds the Wayang plan |
 | `engine/.../Engine.java` | Runs plans, drops small groups, formats results |
 | `engine/.../Catalog.java` | Loads the catalog |
+| `engine/.../Sources.java`, `Postgres.java`, `ParquetFiles.java` | Read the three kinds of data |
 | `engine/.../Bucket.java`, `Trend.java` | Date and number buckets, and the trend over them |
 | `engine/.../Clustering.java` | k-means as a Wayang loop |
 | `engine/.../Privacy.java` | Noise mode: settings, and the gate that refuses every analysis it does not know |
@@ -244,7 +280,15 @@ datasets. Every reset weakens the guarantee: old and new answers together reveal
 - The rules only cover this server. An AI app that can read files itself, such as Claude Code, can open the CSV files
   directly, so keep private data where the app cannot reach it.
 - Results do go to the model, so do not mark a column `public` if its values are secret.
-- CSV files only (UTF-8, separated by commas), at most three joins per query, no line breaks inside cells (lines with more or fewer cells than the first line are left out; the log says how many), and no database sources yet.
+- At most three joins per query, and only one PostgreSQL database per query.
+- CSV files must be UTF-8, separated by commas, without line breaks inside cells. Lines with more or fewer cells than the
+  first line are left out; the log says how many. Spark cannot open a CSV file if its path contains a space or a letter
+  such as `å`.
+- Parquet column names may only have letters, digits and `_`. Nanosecond timestamps and time-of-day columns are refused;
+  in pandas, use `coerce_timestamps="us"`.
+- PostgreSQL arrays, JSON, `time` and domain types can only be hidden. On Java Streams, the columns a query needs are
+  loaded into memory. Tested with PostgreSQL 16 only, and without SSL.
+- Numbers used as text or keys lose zeros at the end in PostgreSQL and Parquet, so 5.00 there matches `5` in a CSV file.
 - `find_groups` never says that a small group was left out, but getting fewer groups than asked for can be a hint.
 - One query runs at a time.
 - Catalog errors stop the server at start-up; look in the AI app's MCP log.

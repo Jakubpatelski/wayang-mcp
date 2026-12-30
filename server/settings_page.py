@@ -258,8 +258,8 @@ class SettingsPage:
                 entry = {"name": column, "type": kind, "access": access}
                 if chosen[column].get("description"):
                     entry["description"] = str(chosen[column]["description"])
-                # Whether values repeat can depend on one person, so with noise only the person column is checked.
-                if access in ("key", "public") and (not noisy or column == subject) and is_unique(path, index):
+                # Whether values repeat can depend on one person, and noise mode does not need to know it.
+                if access in ("key", "public") and not noisy and is_unique(path, index):
                     entry["unique"] = True
                 if kind == "number" and access in ("aggregate", "public"):
                     entry |= bounds(column, chosen[column], required=noisy and access == "aggregate")

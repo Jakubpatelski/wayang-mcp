@@ -51,6 +51,7 @@ You need Java 17, Python 3.11+ and Git. These commands are for macOS and Linux.
    ```bash
    export WAYANG_MCP_CLASSPATH="$PWD/engine/target/classes:$PWD/engine/target/lib/*"
    .venv/bin/python tests/test_server.py
+   .venv/bin/python tests/test_analysis.py
    ```
 
    Lines such as `Tool 'run_query' failed: ... Policy` are expected: the tests check that forbidden queries are refused.
@@ -114,6 +115,21 @@ up on GitHub, and point `WAYANG_MCP_CATALOG` to it. Each column has an `access` 
 Set `subject` to the column that identifies a person. Groups with fewer than `min_group_size` different people are
 left out. Without `subject`, every row counts as a different person, which is unsafe if people appear in several rows.
 
+## What the model can ask
+
+- **Joins:** up to three lookup datasets in one query (`joins`), also as a chain such as employees → departments →
+  regions. The lookup key must be unique, so no person's row is ever repeated.
+- **Buckets:** group a date by `date:year`, `date:quarter` or `date:month`, and a number by a width, such as `age:10`.
+  Dates must be text like `2024-03-31`; a time after it is ignored. The column must be `public`.
+- **Trends:** `trend: true` adds the first and last value, the slope and the average change per bucket. They are
+  calculated only from the rows in the same answer.
+- **Clusters (off by default):** the `find_groups` tool finds groups of similar people with k-means. Switch it on with
+  `"features": ["clustering"]` at the top level of `catalog.json` and restart the server. It accepts only `public`
+  number columns, and returns only rounded group sizes and averages. A person with several rows counts once, at their
+  average. The loop runs on Java Streams and Spark; Wayang's own `KMeansOperator` runs only on Spark.
+
+If `policy.privacy` is set to another privacy mode, several joins, buckets, trends and clusters are refused.
+
 ## Where things are
 
 | File | Job |
@@ -125,6 +141,8 @@ left out. Without `subject`, every row counts as a different person, which is un
 | `engine/.../Planner.java` | Builds the Wayang plan |
 | `engine/.../Engine.java` | Runs plans, drops small groups, formats results |
 | `engine/.../Catalog.java` | Loads the catalog |
+| `engine/.../Bucket.java`, `Trend.java` | Date and number buckets, and the trend over them |
+| `engine/.../Clustering.java` | k-means as a Wayang loop |
 
 ## Limits
 
@@ -133,7 +151,8 @@ left out. Without `subject`, every row counts as a different person, which is un
 - The rules only cover this server. An AI app that can read files itself, such as Claude Code, can open the CSV files
   directly, so keep private data where the app cannot reach it.
 - Results do go to the model, so do not mark a column `public` if its values are secret.
-- CSV files only (UTF-8, separated by commas), one join per query, no line breaks inside cells, and no database sources yet.
+- CSV files only (UTF-8, separated by commas), at most three joins per query, no line breaks inside cells, and no database sources yet.
+- `find_groups` never says that a small group was left out, but getting fewer groups than asked for can be a hint.
 - One query runs at a time.
 - Catalog errors stop the server at start-up; look in the AI app's MCP log.
 

@@ -58,7 +58,7 @@ final class Clustering {
 
     Clustering(Catalog catalog, JsonNode json) {
         if (!catalog.features.contains("clustering")) throw new UserError("Clustering is not switched on.");
-        catalog.requireBasicPrivacy("clustering");
+        catalog.privacy.refuseInNoiseMode("clustering");
         this.minGroupSize = catalog.minGroupSize;
         this.k = limited(json, "k", 3, 2, MAX_K);
         this.iterations = limited(json, "iterations", 10, 1, MAX_ITERATIONS);

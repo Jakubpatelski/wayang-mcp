@@ -44,6 +44,9 @@ public class Catalog {
         public final int index;
         /** The real type; null for CSV, where everything is text. */
         Sources.Format format;
+        /** Lowest and highest plausible value, set by the administrator; needed for noise. Null if not set. */
+        public Double lower;
+        public Double upper;
 
         Column(String name, Type type, Access access, String description, boolean unique, int index) {
             this.name = name;
@@ -59,6 +62,8 @@ public class Catalog {
         public String name;
         public String description;
         public String url;
+        /** The data file; null for a database. */
+        Path file;
         public String headerLine;
         Sources.Kind kind = Sources.Kind.CSV;
         /** For PostgreSQL only: where the table is, and its full, quoted name. */
@@ -68,6 +73,8 @@ public class Catalog {
         List<String> fields;
         /** Column identifying the person (or other subject) a row is about; null means one row is one subject. */
         public Column subject;
+        /** Set in noise mode if the data is about people: exact answers are then forbidden. */
+        Privacy.Protection protection;
         public final Map<String, Column> columns = new LinkedHashMap<>();
     }
 
@@ -75,17 +82,15 @@ public class Catalog {
     public final List<String> platforms = new ArrayList<>();
     /** Optional tools the administrator switched on, such as "clustering". */
     public final Set<String> features = new HashSet<>();
-    /** Any other privacy mode than the basic one, such as "noise"; empty by default. */
-    public String privacy = "";
     public int minGroupSize;
     public int maxRows;
+    Privacy privacy;
 
     public static Catalog load(Path file) throws Exception {
         JsonNode root = new ObjectMapper().readTree(file.toFile());
         Catalog catalog = new Catalog();
         catalog.minGroupSize = root.path("policy").path("min_group_size").asInt(5);
         catalog.maxRows = root.path("policy").path("max_rows").asInt(100);
-        catalog.privacy = root.path("policy").path("privacy").asText("");
         root.path("features").forEach(f -> catalog.features.add(f.asText()));
         root.path("platforms").forEach(p -> catalog.platforms.add(p.asText()));
         if (catalog.platforms.isEmpty()) catalog.platforms.add("java");
@@ -101,12 +106,8 @@ public class Catalog {
                         + node.path("name").asText() + "'.");
             }
         }
+        catalog.privacy = Privacy.load(root, file, catalog);
         return catalog;
-    }
-
-    /** New kinds of analysis were only thought through for the basic rules, so any other privacy mode refuses them. */
-    void requireBasicPrivacy(String analysis) {
-        if (!this.privacy.isEmpty()) throw new UserError("Policy: " + analysis + " is not available in this privacy mode.");
     }
 
     private static Dataset loadDataset(JsonNode node, Path baseDir, Map<String, Postgres.Database> databases)
@@ -117,6 +118,7 @@ public class Catalog {
         d.kind = Sources.Kind.valueOf(node.path("type").asText("csv").toUpperCase());
         Path file = baseDir.resolve(node.path("path").asText()).normalize();
         Map<String, Sources.Format> schema = Map.of();
+        if (d.kind != Sources.Kind.POSTGRES) d.file = file;
         if (d.kind == Sources.Kind.CSV) {
             d.url = file.toUri().toString();
             try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
@@ -146,6 +148,8 @@ public class Catalog {
                     Type.valueOf(c.path("type").asText("string").toUpperCase()),
                     Access.valueOf(c.path("access").asText("hidden").toUpperCase()),
                     c.path("description").asText(""), c.path("unique").asBoolean(false), index);
+            if (c.path("lower").isNumber()) column.lower = c.get("lower").asDouble();
+            if (c.path("upper").isNumber()) column.upper = c.get("upper").asDouble();
             d.columns.put(name, column);
             if (d.kind == Sources.Kind.CSV) {
                 if (column.unique) checkUnique(d, file, index);

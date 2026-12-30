@@ -28,12 +28,11 @@ final class Planner {
     }
 
     /**
-     * Record layout: [subject, own join key, group-by values..., aggregate inputs..., left join keys...].
+     * Read, filter and join. Record layout: [subject, own join key, values of columns..., left join keys...].
      * Every dataset is read into this same layout and fills in only its own columns.
      */
-    static WayangPlan plan(Query q, int k, Collection<Group> out) {
-        List<Query.Ref> refs = new ArrayList<>(q.groupBy);
-        q.aggregates.forEach(a -> refs.add(a.ref));
+    static MapOperator<?, Record> rows(Query q, List<Query.Ref> columns) {
+        List<Query.Ref> refs = new ArrayList<>(columns);
         int firstLeftKey = 2 + refs.size();
         q.joins.forEach(j -> refs.add(j.left));
 
@@ -54,6 +53,15 @@ final class Planner {
             join.connectTo(0, merge, 0);
             rows = merge;
         }
+        return rows;
+    }
+
+    /** The plan for exact answers. Datasets protected with noise use {@link PersonPlanner} instead. */
+    static WayangPlan plan(Query q, int k, Collection<Group> out) {
+        Privacy.requireExactAllowed(q);
+        List<Query.Ref> refs = new ArrayList<>(q.groupBy);
+        q.aggregates.forEach(a -> refs.add(a.ref));
+        MapOperator<?, Record> rows = rows(q, refs);
 
         ArrayList<Query.Ref> groups = new ArrayList<>(q.groupBy);
         int cells = q.aggregates.size();

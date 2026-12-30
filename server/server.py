@@ -149,7 +149,11 @@ mcp = MCPServer(
     instructions=(
         "Analyses private data that stays on this machine. Call list_datasets, then describe_dataset, then "
         "run_query. Only aggregates are returned, and groups with too few people are left out: when "
-        "small_groups_suppressed is true, tell the user the result is incomplete."
+        "small_groups_suppressed is true, tell the user the result is incomplete. "
+        "When a reply says noisy, the numbers are deliberately inexact to protect people: give them with their margin "
+        "from margin_95, say that small groups are missing, and do not call small differences real. Each new question "
+        "uses up a privacy budget that only the owner of the data can reset, so plan a few good questions and tell the "
+        "user how many are left. Asking for the same thing again returns the same answer and does not make it more exact."
     ),
 )
 READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
@@ -167,19 +171,27 @@ def describe_dataset(dataset: str) -> dict[str, Any]:
     """Show a dataset's columns and what each may be used for.
 
     Access 'public' = filter, group, aggregate. 'aggregate' = only count, sum or avg. 'key' = only to join on.
+    If 'noisy' is true, answers are inexact on purpose, min and max are not available, sum and avg need columns with
+    'lower' and 'upper' (values outside are moved inside), and 'privacy_budget' says how many questions are left.
     """
     return engine.ask(action="describe", dataset=dataset)
 
 
 @mcp.tool(annotations=READ_ONLY)
 def run_query(query: Query) -> dict[str, Any]:
-    """Run an aggregate query. Wayang picks the platform (such as Java Streams or Spark) that it expects to be fastest."""
+    """Run an aggregate query. Wayang picks the platform (such as Java Streams or Spark) that it expects to be fastest.
+
+    A reply with 'noisy': true is inexact on purpose. 'margin_95' has, for each aggregate, one number per row: the noise
+    is at most that large in 95 of 100 cases. null means too few people. It does not cover values moved inside the
+    bounds, or people with more rows or groups than 'one_person_counts_for_at_most'. More aggregates in one query and
+    smaller groups mean more noise. Changing only order_by, descending or limit is free; any other change costs budget.
+    """
     return engine.ask(action="query", query=query.model_dump())
 
 
 @mcp.tool(annotations=READ_ONLY)
 def explain_query(query: Query) -> dict[str, Any]:
-    """Show which platform and operators Wayang would choose for a query, without running it."""
+    """Show which platform and operators Wayang would choose for a query, without running it. Not for noisy datasets."""
     return engine.ask(action="explain", query=query.model_dump())
 
 

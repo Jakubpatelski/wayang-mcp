@@ -28,8 +28,12 @@ public class Group implements Serializable {
     }
 
     String keyString() {
+        return keyString(this.key);
+    }
+
+    static String keyString(Object[] key) {
         StringBuilder b = new StringBuilder();
-        for (Object o : this.key) {
+        for (Object o : key) {
             String s = String.valueOf(o);
             b.append(o == null ? "n" : "v").append(s.length()).append(':').append(s);
         }

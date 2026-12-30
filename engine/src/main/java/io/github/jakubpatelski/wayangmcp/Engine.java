@@ -11,6 +11,7 @@ import org.apache.wayang.core.api.Configuration;
 import org.apache.wayang.core.api.WayangContext;
 import org.apache.wayang.core.monitor.Monitor;
 import org.apache.wayang.core.plan.executionplan.ExecutionPlan;
+import org.apache.wayang.core.plan.wayangplan.WayangPlan;
 import org.apache.wayang.java.Java;
 import org.apache.wayang.spark.Spark;
 
@@ -38,9 +39,11 @@ public class Engine {
 
     private final Catalog catalog;
     private final WayangContext wayang;
+    private final NoisyQuery noisy;
 
     Engine(Catalog catalog) {
         this.catalog = catalog;
+        this.noisy = new NoisyQuery(catalog, this::runPrivately);
         Configuration conf = new Configuration();
         conf.setProperty("wayang.core.monitor.enabled", "true"); // lets PlanCapture see the plan that runs
         conf.setProperty("wayang.core.log.enabled", "false");
@@ -94,6 +97,7 @@ public class Engine {
     }
 
     Map<String, Object> handle(JsonNode request) {
+        this.catalog.privacy.checkRequest(request);
         switch (request.path("action").asText()) {
             case "list": return list();
             case "describe": return describe(request.path("dataset").asText());
@@ -117,22 +121,43 @@ public class Engine {
         List<Object> columns = new ArrayList<>();
         for (Catalog.Column c : d.columns.values()) {
             if (c.access == Catalog.Access.HIDDEN) continue;
-            columns.add(ordered("name", c.name, "type", c.type.name().toLowerCase(),
-                    "access", c.access.name().toLowerCase(), "unique", c.unique, "description", c.description));
+            Map<String, Object> column = ordered("name", c.name, "type", c.type.name().toLowerCase(),
+                    "access", c.access.name().toLowerCase(), "unique", c.unique, "description", c.description);
+            if (d.protection != null && c.lower != null) {
+                column.put("lower", c.lower);
+                column.put("upper", c.upper);
+            }
+            columns.add(column);
         }
-        return ordered("name", d.name, "description", d.description, "columns", columns,
+        Map<String, Object> reply = ordered("name", d.name, "description", d.description, "columns", columns,
                 "min_group_size", this.catalog.minGroupSize);
+        if (this.catalog.privacy.noise) reply.put("noisy", d.protection != null);
+        if (d.protection != null) reply.put("privacy_budget", this.noisy.budget(d.protection.budgetKey));
+        return reply;
     }
 
     private Map<String, Object> explain(Query q) {
+        // Wayang's choice depends on the size of the data, and looking is free, so it could leak without limit.
+        if (Privacy.protects(q)) throw new UserError("Policy: plans are not shown for data that is protected with noise.");
         Postgres.configure(this.wayang.getConfiguration(), q);
         ExecutionPlan plan = this.wayang.buildInitialExecutionPlan(
                 "mcp-explain", Planner.plan(q, this.catalog.minGroupSize, new ArrayList<>()));
         return ordered("available_platforms", this.catalog.platforms, "stages", stages(plan.toJsonList()));
     }
 
+    /** The platform and time depend on the data, so they go to the local log and not into a noisy answer. */
+    private void runPrivately(WayangPlan plan) {
+        PlanCapture capture = new PlanCapture();
+        long start = System.nanoTime();
+        this.wayang.execute("mcp-noisy-query", capture, plan);
+        List<Object> platforms = new ArrayList<>();
+        capture.stages.forEach(s -> platforms.add(s.get("platform")));
+        System.err.println("Noisy query ran on " + platforms + " in " + (System.nanoTime() - start) / 1_000_000 + " ms");
+    }
+
     private Map<String, Object> query(Query q) {
         Postgres.configure(this.wayang.getConfiguration(), q);
+        if (Privacy.protects(q)) return this.noisy.run(q);
         int k = this.catalog.minGroupSize;
         Collection<Group> groups = Collections.synchronizedList(new ArrayList<>());
         PlanCapture capture = new PlanCapture();
@@ -162,16 +187,7 @@ public class Engine {
         }
 
         List<String> labels = q.labels();
-        if (q.orderBy != null) {
-            int i = labels.indexOf(q.orderBy);
-            Comparator<Object> values = Engine::compare;
-            rows.sort((x, y) -> {
-                if (x.get(i) == null || y.get(i) == null) { // missing values last, either direction
-                    return Boolean.compare(x.get(i) == null, y.get(i) == null);
-                }
-                return q.descending ? values.compare(y.get(i), x.get(i)) : values.compare(x.get(i), y.get(i));
-            });
-        }
+        sort(rows, q, labels);
         if (q.orderBy == null) sortByBucket(q, rows);
         boolean truncated = rows.size() > q.limit;
         List<List<Object>> released = truncated ? rows.subList(0, q.limit) : rows;
@@ -204,6 +220,18 @@ public class Engine {
         return ordered("groups", groups, "note", c.note(), "platforms_used", capture.platforms(), "wayang_ms", millis);
     }
 
+    static void sort(List<List<Object>> rows, Query q, List<String> labels) {
+        if (q.orderBy == null) return;
+        int i = labels.indexOf(q.orderBy);
+        Comparator<Object> values = Engine::compare;
+        rows.sort((x, y) -> {
+            if (x.get(i) == null || y.get(i) == null) { // missing values last, either direction
+                return Boolean.compare(x.get(i) == null, y.get(i) == null);
+            }
+            return q.descending ? values.compare(y.get(i), x.get(i)) : values.compare(x.get(i), y.get(i));
+        });
+    }
+
     private static Object result(String fn, Group.Cell c) {
         switch (fn) {
             case "count": return c.n;
@@ -218,7 +246,7 @@ public class Engine {
         return Math.abs(d) < 1e13 ? Math.round(d * 100) / 100.0 : d;
     }
 
-    private static int compare(Object x, Object y) {
+    static int compare(Object x, Object y) {
         if (x instanceof Number && y instanceof Number) {
             return Double.compare(((Number) x).doubleValue(), ((Number) y).doubleValue());
         }

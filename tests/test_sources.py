@@ -244,6 +244,50 @@ async def check_small_install(folder, address):
     print("without the optional libraries: CSV still works")
 
 
+async def check_noise(folder, address):
+    """Noise mode: Parquet works like CSV, PostgreSQL only for data that is not about people."""
+    def noisy(people, regions):
+        catalog = make_catalog(address, ["java"])
+        catalog["policy"] |= {"privacy": "noise", "epsilon_per_query": 1000, "epsilon_budget": 5000}  # hardly any noise
+        del catalog["features"]
+        chosen = {d["name"]: d for d in catalog["datasets"]}
+        columns = [{**c, "lower": -10000, "upper": 100000} if c.get("access") == "aggregate" else c
+                   for c in chosen[people]["columns"]]
+        catalog["datasets"] = [{**chosen[people], "subject": "id", "columns": columns},
+                               {**chosen[regions], "about_people": False}]
+        return catalog
+
+    env = {**os.environ, "WAYANG_MCP_CATALOG": str(folder / "noise.json"), "SHOP_PG_PASSWORD": READER_PASSWORD}
+    (folder / "noise.json").write_text(json.dumps(noisy("customers_pg", "regions_csv")))
+    r = subprocess.run([sys.executable, SERVER], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
+    assert r.returncode != 0 and "not supported for PostgreSQL data about people" in r.stderr, r.stderr[-2000:]
+
+    (folder / "noise.json").write_text(json.dumps(noisy("customers_pq", "regions_pg")))
+    regions, customers, _ = make_data()
+    async with Client(StdioServerParameters(command=sys.executable, args=[SERVER], env=env)) as client:
+        async def ask(tool="run_query", **query):
+            r = await client.call_tool(tool, {"query": {"dataset": "customers_pq", "aggregates": [{"fn": "count"}], **query}})
+            return r.content[0].text if r.is_error else json.loads(r.content[0].text)
+
+        join = {"dataset": "regions_pg", "left_column": "region", "right_column": "id"}
+        r = await ask(group_by=["regions_pg.name"], join=join)
+        want = {k[0]: v[0] for k, v in expected(customers, ["regions_pg.name"], "age", ("region", regions, "id", "regions_pg")).items()}
+        assert r["noisy"] and r["rows"] and all(abs(n - want[name]) <= 2 for name, n in r["rows"]), (r, want)
+        assert r["privacy_budget"]["customers_pq"]["remaining"] == 4000, r
+        again = await ask(group_by=["regions_pg.name"], join=join)
+        assert again["repeated_answer"] and again["rows"] == r["rows"], again
+        os.utime(folder / "my dåta/customers.parquet", (1, 1))  # a changed file is a new, paid question
+        r = await ask(group_by=["regions_pg.name"], join=join)
+        assert not r["repeated_answer"] and r["privacy_budget"]["customers_pq"]["remaining"] == 3000, r
+        assert "Policy" in await ask("explain_query")
+        # Data that is not about people is exact.
+        r = await ask(dataset="regions_pg", aggregates=[{"fn": "sum", "column": "budget"}, {"fn": "count"}], filters=[])
+        assert "noisy" not in r and r["columns"] == ["sum_budget", "count"], r
+    saved = json.loads((folder / "privacy-budget.json").read_text())
+    assert list(saved["datasets"]) == ["my dåta/customers.parquet"], saved
+    print("noise mode: works for Parquet; PostgreSQL data about people is refused")
+
+
 async def check_answers(folder, address, data, platforms):
     regions, customers, orders = data
     catalog = make_catalog(address, platforms)
@@ -401,6 +445,7 @@ with database() as address, tempfile.TemporaryDirectory() as tmp:
     write_files(folder / "my dåta", *data)
     check_startup(folder, address)
     asyncio.run(check_small_install(folder, address))
+    asyncio.run(check_noise(folder, address))
     for platforms in (["java"], ["spark"], ["java", "spark"]):
         print(platforms)
         asyncio.run(check_answers(folder, address, data, platforms))

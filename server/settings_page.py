@@ -6,6 +6,7 @@ handed to the user's browser and never to the model.
 
 import csv
 import json
+import math
 import os
 import re
 import secrets
@@ -20,6 +21,8 @@ ACCESS = ("hidden", "aggregate", "key", "public")
 EMPTY = {"policy": {"min_group_size": 5, "max_rows": 100}, "platforms": ["java"], "datasets": []}
 MAX_FILES = 300
 SAMPLE_ROWS = 1000
+PRIVACY = ("threshold", "noise")
+PERSON_LIMITS = ("max_rows_per_person", "max_groups_per_person")
 
 
 class Invalid(Exception):
@@ -69,6 +72,16 @@ def is_unique(path: Path, index: int) -> bool:
                     return False
                 seen.add(key)
     return True
+
+
+def bounds(column: str, chosen: dict[str, Any], required: bool) -> dict[str, float]:
+    """The lowest and highest plausible value. Never suggested from the file: that would tell the AI about real values."""
+    low, high = chosen.get("lower"), chosen.get("upper")
+    if low is None and high is None and not required:
+        return {}
+    if not all(type(v) in (int, float) and math.isfinite(v) and abs(v) <= 1e15 for v in (low, high)) or low >= high:
+        raise Invalid(f"'{column}': fill in the lowest and the highest value that is plausible.")
+    return {"lower": low, "upper": high}
 
 
 class SettingsPage:
@@ -127,13 +140,16 @@ class SettingsPage:
 
     def state(self) -> dict[str, Any]:
         catalog = self._load()
+        policy = catalog.get("policy", {})
         saved = {Path(d.get("path", "")).as_posix(): d for d in catalog.get("datasets", [])}
         files = []
         for relative, path in self._files().items():
             d = saved.get(relative, {})
             entry = {"path": relative, "enabled": bool(d), "description": d.get("description", ""),
                      "name": d.get("name") or re.sub(r"\W+", "_", path.stem).strip("_").lower() or "data",
-                     "subject": d.get("subject"), "columns": [], "problem": None}
+                     "subject": d.get("subject"), "about_people": d.get("about_people", True),
+                     "one_row_per_person": d.get("one_row_per_person", False),
+                     **{limit: d.get(limit, 1) for limit in PERSON_LIMITS}, "columns": [], "problem": None}
             try:
                 old = {c["name"]: c for c in d.get("columns", [])}
                 for column in inspect(path):
@@ -141,12 +157,14 @@ class SettingsPage:
                     before = old.get(column["name"], {})
                     entry["columns"].append({
                         "name": column["name"], "type": before.get("type", "string") if before else column["type"],
-                        "access": before.get("access", "hidden"), "description": before.get("description", "")})
+                        "access": before.get("access", "hidden"), "description": before.get("description", ""),
+                        "lower": before.get("lower"), "upper": before.get("upper")})
             except Invalid as e:
                 entry["problem"], entry["enabled"] = str(e), False
             files.append(entry)
         return {"folder": str(self.data_dir), "files": files,
-                "min_group_size": catalog.get("policy", {}).get("min_group_size", 5)}
+                "min_group_size": policy.get("min_group_size", 5), "privacy": policy.get("privacy", "threshold"),
+                "questions": int(policy.get("epsilon_budget", 10) / policy.get("epsilon_per_query", 0.5) + 1e-9)}
 
     def save(self, wanted: dict[str, Any]) -> None:
         with self._save_lock:
@@ -170,6 +188,10 @@ class SettingsPage:
         size = wanted.get("min_group_size")
         if type(size) is not int or not 1 <= size <= 1000:
             raise Invalid("The smallest group must be a whole number from 1 to 1000.")
+        old = self._load()
+        privacy = wanted.get("privacy") or old.get("policy", {}).get("privacy", "threshold")
+        if privacy not in PRIVACY:
+            raise Invalid("Choose how answers about people are protected.")
         datasets, names = [], set()
         for d in wanted.get("datasets", []):
             path = files.get(d.get("path"))
@@ -179,6 +201,11 @@ class SettingsPage:
             if not re.fullmatch(r"\w{1,60}", name) or name in names:
                 raise Invalid(f"'{name}': each dataset needs its own name, made of letters, digits and _.")
             names.add(name)
+            subject, nobody = d.get("subject"), d.get("about_people") is False
+            one_row = d.get("one_row_per_person") is True
+            noisy = privacy == "noise" and not nobody
+            if noisy and not subject and not one_row:
+                raise Invalid(f"'{name}': choose who the rows are about.")
             real = [c["name"] for c in inspect(path)]
             chosen = {c.get("name"): c for c in d.get("columns", [])}
             if set(chosen) != set(real):
@@ -191,20 +218,35 @@ class SettingsPage:
                 entry = {"name": column, "type": kind, "access": access}
                 if chosen[column].get("description"):
                     entry["description"] = str(chosen[column]["description"])
-                if access in ("key", "public") and is_unique(path, index):
+                # Whether values repeat can depend on one person, so with noise only the person column is checked.
+                if access in ("key", "public") and (not noisy or column == subject) and is_unique(path, index):
                     entry["unique"] = True
+                if kind == "number" and access in ("aggregate", "public"):
+                    entry |= bounds(column, chosen[column], required=noisy and access == "aggregate")
                 columns.append(entry)
             dataset = {"name": name, "description": str(d.get("description") or ""), "path": d["path"]}
-            if d.get("subject"):
-                if d["subject"] not in real:
-                    raise Invalid(f"'{name}' has no column '{d['subject']}'.")
-                dataset["subject"] = d["subject"]
+            if subject:
+                if subject not in real:
+                    raise Invalid(f"'{name}' has no column '{subject}'.")
+                dataset["subject"] = subject
+                for limit in PERSON_LIMITS:
+                    value = d.get(limit, 1)
+                    if type(value) is not int or not 1 <= value <= 1000:
+                        raise Invalid(f"'{name}': the limits for one person must be whole numbers from 1 to 1000.")
+                    if value != 1:
+                        dataset[limit] = value
+            elif nobody:
+                dataset["about_people"] = False
+            elif one_row:
+                dataset["one_row_per_person"] = True
             datasets.append({**dataset, "columns": columns})
-        old = self._load()
+        policy = {**EMPTY["policy"], **old.get("policy", {}), "min_group_size": size}
+        if privacy != policy.get("privacy", "threshold"):
+            policy["privacy"] = privacy
         # Set by hand in catalog.json, so keep it.
         features = {"features": old["features"]} if old.get("features") else {}
-        return {**features, "policy": {**EMPTY["policy"], **old.get("policy", {}), "min_group_size": size},
-                "platforms": old.get("platforms") or EMPTY["platforms"], "datasets": datasets}
+        return {**features, "policy": policy, "platforms": old.get("platforms") or EMPTY["platforms"],
+                "datasets": datasets}
 
     def _write(self, text: str) -> None:
         temporary = self.catalog.with_suffix(".tmp")

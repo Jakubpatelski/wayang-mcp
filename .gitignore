@@ -5,3 +5,6 @@ dist/
 __pycache__/
 
 .DS_Store
+
+# How much of the privacy budget is used (see README)
+privacy-budget.*

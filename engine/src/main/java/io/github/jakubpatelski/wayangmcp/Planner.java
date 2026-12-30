@@ -27,11 +27,8 @@ final class Planner {
     private Planner() {
     }
 
-    /** Record layout: [subject, join key, group-by values..., aggregate inputs...]. */
-    static WayangPlan plan(Query q, int k, Collection<Group> out) {
-        List<Query.Ref> refs = new ArrayList<>(q.groupBy);
-        q.aggregates.forEach(a -> refs.add(a.ref));
-
+    /** Read, filter and join. Record layout: [subject, join key, values of refs...]. */
+    static MapOperator<?, Record> rows(Query q, List<Query.Ref> refs) {
         int subject = q.main.subject == null ? -1 : q.main.subject.index;
         MapOperator<String, Record> left = scan(q, false, refs, subject, q.leftKey);
         MapOperator<?, Record> rows = left;
@@ -48,6 +45,15 @@ final class Planner {
             join.connectTo(0, merge, 0);
             rows = merge;
         }
+        return rows;
+    }
+
+    /** The plan for exact answers. Datasets protected with noise use {@link PersonPlanner} instead. */
+    static WayangPlan plan(Query q, int k, Collection<Group> out) {
+        Privacy.requireExactAllowed(q);
+        List<Query.Ref> refs = new ArrayList<>(q.groupBy);
+        q.aggregates.forEach(a -> refs.add(a.ref));
+        MapOperator<?, Record> rows = rows(q, refs);
 
         int groups = q.groupBy.size();
         int cells = q.aggregates.size();

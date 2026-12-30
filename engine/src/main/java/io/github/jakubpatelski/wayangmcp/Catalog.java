@@ -41,6 +41,9 @@ public class Catalog {
         public final boolean unique;
         /** Position in the file. */
         public final int index;
+        /** Lowest and highest plausible value, set by the administrator; needed for noise. Null if not set. */
+        public Double lower;
+        public Double upper;
 
         Column(String name, Type type, Access access, String description, boolean unique, int index) {
             this.name = name;
@@ -59,6 +62,8 @@ public class Catalog {
         public String headerLine;
         /** Column identifying the person (or other subject) a row is about; null means one row is one subject. */
         public Column subject;
+        /** Set in noise mode if the data is about people: exact answers are then forbidden. */
+        Privacy.Protection protection;
         public final Map<String, Column> columns = new LinkedHashMap<>();
     }
 
@@ -66,6 +71,7 @@ public class Catalog {
     public final List<String> platforms = new ArrayList<>();
     public int minGroupSize;
     public int maxRows;
+    Privacy privacy;
 
     public static Catalog load(Path file) throws IOException {
         JsonNode root = new ObjectMapper().readTree(file.toFile());
@@ -78,6 +84,7 @@ public class Catalog {
             Dataset d = loadDataset(node, file.toAbsolutePath().getParent());
             catalog.datasets.put(d.name, d);
         }
+        catalog.privacy = Privacy.load(root, file, catalog);
         return catalog;
     }
 
@@ -103,6 +110,8 @@ public class Catalog {
                     Type.valueOf(c.path("type").asText("string").toUpperCase()),
                     Access.valueOf(c.path("access").asText("hidden").toUpperCase()),
                     c.path("description").asText(""), c.path("unique").asBoolean(false), index);
+            if (c.path("lower").isNumber()) column.lower = c.get("lower").asDouble();
+            if (c.path("upper").isNumber()) column.upper = c.get("upper").asDouble();
             d.columns.put(name, column);
             if (column.unique) checkUnique(d, csv, index);
         }

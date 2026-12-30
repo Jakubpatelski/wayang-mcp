@@ -29,12 +29,17 @@ public class Query {
         final boolean joined;
         final int index;
         final boolean number;
+        /** The administrator's bounds, or null. */
+        final Double lower;
+        final Double upper;
 
         Ref(String label, boolean joined, Column column) {
             this.label = label;
             this.joined = joined;
             this.index = column.index;
             this.number = column.type == Type.NUMBER;
+            this.lower = column.lower;
+            this.upper = column.upper;
         }
     }
 

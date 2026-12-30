@@ -235,7 +235,7 @@ def add_settings_page(data_dir: Path) -> Path:
         wants to add, change or remove a dataset, or when list_datasets is empty. Only the user can make the choices.
         """
         if not page.open():
-            raise ToolError("The settings page could not be opened. Its address is in the server log.")
+            raise ToolError("The settings page could not be opened. The server log says where the user can find its address.")
         return "The settings page is open in the user's browser. Ask them to choose there and click Save."
 
     return page.catalog

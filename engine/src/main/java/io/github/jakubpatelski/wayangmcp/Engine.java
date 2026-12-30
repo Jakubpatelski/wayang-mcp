@@ -50,6 +50,9 @@ public class Engine {
         conf.setProperty("wayang.core.log.enabled", "false");
         conf.setProperty("spark.ui.enabled", "false");
         conf.setProperty("spark.master", "local[*]");
+        // Wayang's default for Flink is a one-thread test mode; this uses every core, like Spark above.
+        conf.setProperty("wayang.flink.mode.run", "local");
+        conf.setProperty("wayang.flink.parallelism", String.valueOf(Runtime.getRuntime().availableProcessors()));
         this.wayang = new WayangContext(conf);
         for (String platform : new ArrayList<>(catalog.platforms)) {
             switch (platform) {
@@ -62,6 +65,14 @@ public class Engine {
                         catalog.platforms.remove(platform);
                     }
                     break;
+                case "flink":
+                    try {
+                        this.wayang.register(new FlinkSupport());
+                    } catch (NoClassDefFoundError e) { // left out of the desktop extension, like Spark
+                        System.err.println("Flink is not installed; continuing without it.");
+                        catalog.platforms.remove(platform);
+                    }
+                    break;
                 default: throw new IllegalStateException("Unsupported platform in catalog: " + platform);
             }
         }
@@ -69,6 +80,15 @@ public class Engine {
             this.wayang.register(org.apache.wayang.postgres.Postgres.plugin());
         }
         if (catalog.platforms.isEmpty()) throw new IllegalStateException("No platform in the catalog is available.");
+        if (catalog.platforms.equals(List.of("flink"))) {
+            if (catalog.datasets.values().stream().anyMatch(d -> d.kind == Sources.Kind.PARQUET)) {
+                throw new IllegalStateException("Wayang cannot read Parquet files with Flink. "
+                        + "Add \"java\" or \"spark\" to \"platforms\" in the catalog.");
+            }
+            // Wayang cannot send database rows to Flink directly; this lets it pass them on through Java. Only for Flink
+            // alone: next to the other platforms it is not needed, and it made choosing a plan several times slower.
+            this.wayang.register(Java.channelConversionPlugin());
+        }
     }
 
     public static void main(String[] args) throws Exception {

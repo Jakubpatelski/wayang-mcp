@@ -14,7 +14,7 @@ AI app  <-- MCP -->  server/server.py  <-- JSON lines -->  engine (Java, Wayang)
 
 1. Download `wayang-data-….mcpb` from the [releases page](https://github.com/Jakubpatelski/wayang-mcp/releases).
 2. Open it with Claude Desktop, click **Install** and choose a folder for your CSV files.
-3. Ask Claude: *"Open my data settings."* A page opens in your browser. Tick the files you want to use and choose what
+3. Ask Claude: *"Open the Ask Your Data settings."* A page opens in your browser. Tick the files you want to use and choose what
    the AI may do with each column. Everything starts hidden.
 4. Ask a question about your data.
 

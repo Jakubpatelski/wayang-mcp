@@ -2,9 +2,10 @@
   "manifest_version": "0.4",
   "name": "wayang-data",
   "display_name": "Ask Your Data (unofficial, uses Apache Wayang)",
-  "version": "0.2.0",
+  "version": "0.2.1",
+  "icon": "icon.png",
   "description": "Ask questions about CSV files that stay on your computer. The AI gets only results such as counts and averages.",
-  "long_description": "Put CSV files in a folder and ask Claude to open the data settings. There you choose what the AI may use: everything starts hidden. Calculations run on your computer with Apache Wayang, and only the results go to the AI.\n\n**This is a prototype. Do not use it with sensitive data:** someone could still work out a hidden value by comparing several answers.\n\nThe first start downloads Python packages and Java (about 60 MB) and needs internet.\n\nIndependent project, not affiliated with or endorsed by the Apache Software Foundation.",
+  "long_description": "Put CSV files in a folder and ask Claude: *\"Open the Ask Your Data settings.\"* There you choose what the AI may use: everything starts hidden. Calculations run on your computer with Apache Wayang, and only the results go to the AI.\n\n**This is a prototype. Do not use it with sensitive data:** someone could still work out a hidden value by comparing several answers.\n\nThe first start downloads Python packages and Java (about 60 MB) and needs internet.\n\nIndependent project, not affiliated with or endorsed by the Apache Software Foundation.",
   "author": { "name": "Jakubpatelski", "url": "https://github.com/Jakubpatelski" },
   "repository": { "type": "git", "url": "https://github.com/Jakubpatelski/wayang-mcp" },
   "support": "https://github.com/Jakubpatelski/wayang-mcp/issues",
@@ -28,7 +29,7 @@
     }
   },
   "tools": [
-    { "name": "open_data_settings", "description": "Open the page where you choose what the AI may use" },
+    { "name": "open_data_settings", "description": "Open the Ask Your Data settings page, where you choose what the AI may use" },
     { "name": "list_datasets", "description": "List the datasets that can be analysed" },
     { "name": "describe_dataset", "description": "Show a dataset's columns and what each may be used for" },
     { "name": "run_query", "description": "Run an aggregate query" },

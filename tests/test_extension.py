@@ -1,6 +1,6 @@
 """End-to-end check of the packed desktop extension, installed like a new user would get it.
 
-Needs uv. Run: python tests/test_extension.py dist/wayang-data-0.2.0.mcpb
+Needs uv. Run: python tests/test_extension.py dist/wayang-data-0.2.1.mcpb
 """
 import asyncio
 import json

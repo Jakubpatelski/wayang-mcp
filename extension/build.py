@@ -23,7 +23,7 @@ version = json.loads((HERE / "manifest.json").read_text(encoding="utf-8"))["vers
 target = ROOT / "dist" / f"wayang-data-{version}.mcpb"
 target.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
-    for name in ("manifest.json", "pyproject.toml", "uv.lock"):
+    for name in ("manifest.json", "icon.png", "pyproject.toml", "uv.lock"):
         z.write(HERE / name, name)
     for name in ("server.py", "settings_page.py", "settings_page.html"):
         z.write(ROOT / "server" / name, f"server/{name}")

@@ -183,9 +183,10 @@ def add_settings_page(data_dir: Path) -> Path:
 
     @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
     def open_data_settings() -> str:
-        """Open a page in the user's browser where they choose which files and columns you may analyse.
+        """Open the Ask Your Data settings: a page where the user chooses which CSV files and columns you may analyse.
 
-        Use it when the user wants to add, change or remove data. Only the user can make the choices.
+        Use it when the user asks for their data settings (they mean this page, not the AI app's own privacy settings),
+        wants to add, change or remove a dataset, or when list_datasets is empty. Only the user can make the choices.
         """
         if not page.open():
             raise ToolError("The settings page could not be opened. Its address is in the server log.")

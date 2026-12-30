@@ -46,6 +46,9 @@ public class Engine {
         conf.setProperty("wayang.core.log.enabled", "false");
         conf.setProperty("spark.ui.enabled", "false");
         conf.setProperty("spark.master", "local[*]");
+        // Wayang's default for Flink is a one-thread test mode; this uses every core, like Spark above.
+        conf.setProperty("wayang.flink.mode.run", "local");
+        conf.setProperty("wayang.flink.parallelism", String.valueOf(Runtime.getRuntime().availableProcessors()));
         this.wayang = new WayangContext(conf);
         for (String platform : new ArrayList<>(catalog.platforms)) {
             switch (platform) {
@@ -55,6 +58,14 @@ public class Engine {
                         this.wayang.register(Spark.basicPlugin());
                     } catch (NoClassDefFoundError e) { // the desktop extension leaves Spark out to stay small
                         System.err.println("Spark is not installed; continuing without it.");
+                        catalog.platforms.remove(platform);
+                    }
+                    break;
+                case "flink":
+                    try {
+                        this.wayang.register(new FlinkSupport());
+                    } catch (NoClassDefFoundError e) { // left out of the desktop extension, like Spark
+                        System.err.println("Flink is not installed; continuing without it.");
                         catalog.platforms.remove(platform);
                     }
                     break;

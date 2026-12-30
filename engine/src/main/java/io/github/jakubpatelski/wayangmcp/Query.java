@@ -32,6 +32,9 @@ public class Query {
         final boolean number;
         /** Only for group-by columns such as "date:year"; otherwise null. */
         Bucket bucket;
+        /** The administrator's bounds, only for columns that are aggregated; null if not set. */
+        Double lower;
+        Double upper;
 
         Ref(String label, int source, int index, boolean number) {
             this.label = label;
@@ -105,7 +108,6 @@ public class Query {
             if (many.size() > 0) throw new UserError("Use either 'join' or 'joins', not both.");
             addJoin(catalog, json.get("join"));
         }
-        if (many.size() > 0) catalog.requireBasicPrivacy("joining several datasets");
         if (many.size() > MAX_JOINS) throw new UserError("At most " + MAX_JOINS + " joins are allowed.");
         for (JsonNode join : many) {
             String name = join.path("dataset").asText();
@@ -159,7 +161,6 @@ public class Query {
         this.limit = Math.min(asked, catalog.maxRows);
         this.trend = json.path("trend").asBoolean(false);
         if (this.trend) {
-            catalog.requireBasicPrivacy("a trend");
             if (this.groupBy.stream().filter(r -> r.bucket != null).count() != 1) {
                 throw new UserError("A trend needs exactly one bucketed column in group_by, such as 'date:year' or 'age:10'.");
             }
@@ -241,7 +242,7 @@ public class Query {
         int colon = name.lastIndexOf(':');
         Bucket bucket = colon < 0 ? null : Bucket.parse(name.substring(colon + 1));
         if (bucket == null) return publicRef(name, "group by");
-        catalog.requireBasicPrivacy("grouping into buckets");
+        catalog.privacy.refuseInNoiseMode("grouping into buckets");
         Ref plain = publicRef(name.substring(0, colon), "group by");
         if (plain.number != bucket.forNumbers()) {
             throw new UserError(plain.number
@@ -265,7 +266,10 @@ public class Query {
             // One lookup row repeats for every match, so a large group could still expose a single value.
             if (source > 0) throw new UserError("Policy: '" + name + "' cannot be aggregated through a join.");
         }
-        return new Ref(name, source, c.index, c.type == Type.NUMBER);
+        Ref ref = new Ref(name, source, c.index, c.type == Type.NUMBER);
+        ref.lower = c.lower;
+        ref.upper = c.upper;
+        return ref;
     }
 
     private static Object literal(Ref ref, JsonNode v) {

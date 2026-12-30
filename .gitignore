@@ -7,3 +7,5 @@ __pycache__/
 .DS_Store
 
 benchmark/*.log
+# How much of the privacy budget is used (see README)
+privacy-budget.*

@@ -17,6 +17,7 @@
   input[type=text], input[type=number], select, button { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: Field; color: FieldText; width: 100%; box-sizing: border-box; }
   input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .warn { background: #d9822b2e; border-radius: 6px; padding: 8px 10px; font-size: 14px; }
   footer { position: fixed; inset: auto 0 0 0; background: Canvas; border-top: 1px solid var(--line); padding: 12px 20px; }
   footer div { max-width: 820px; margin: auto; display: flex; gap: 16px; align-items: center; }
@@ -26,6 +27,16 @@
 <h1>What may the AI use?</h1>
 <p>Your files stay on this computer. The AI gets only results such as counts and averages, and only from what you allow here.</p>
 <p class="muted" id="folder"></p>
+<section class="file">
+  <div class="row" style="border:0">
+    <label for="privacy">How are answers about people protected?</label>
+    <select id="privacy">
+      <option value="threshold">Exact answers, small groups hidden</option>
+      <option value="noise">Slightly wrong answers, limited questions (safer)</option>
+    </select>
+  </div>
+  <p class="muted" id="explain"></p>
+</section>
 <main id="files"></main>
 <section class="file">
   <div class="row" style="border:0">
@@ -34,12 +45,16 @@
   </div>
   <p class="muted">Applies to all files. Use 5 or more for data about people. Use 1 only for public data.</p>
 </section>
-<p class="muted">This is a prototype. Someone could still work out a hidden value by comparing several answers, so do not use it for sensitive data.</p>
+<p class="muted">This is a prototype. No setting protects people perfectly, so do not use it for sensitive data.</p>
 <footer><div><button id="save" disabled>Save</button><span id="status" role="status"></span></div></footer>
 <script>
 const LEVELS = [["hidden", "Hidden"], ["aggregate", "Averages, totals and counts only"],
                 ["key", "Only to connect files"], ["public", "Everything: see values, filter, group"]];
 const secret = location.hash.slice(1), $ = id => document.getElementById(id);
+const EXPLAIN = {
+  threshold: () => "Someone could still work out a hidden value by comparing several answers.",
+  noise: () => `Random noise is added to every answer, so comparing answers says little about one person. Best with hundreds of people: groups under about 30 to 90 people are left out. The AI can ask about ${state.questions} questions per file, ever. To start over, see "Reset the budget" in the project's README.`
+};
 let state;
 
 function el(tag, props = {}, ...children) {
@@ -59,6 +74,13 @@ function text(value, label, change) {
   i.setAttribute("aria-label", label);
   return i;
 }
+function number(value, label, change) {
+  const i = el("input", { type: "number", step: "any", value: value ?? "", placeholder: label,
+    oninput: () => { change(i.value === "" ? null : Number(i.value)); dirty(); } });
+  i.setAttribute("aria-label", label);
+  return i;
+}
+const noise = () => state.privacy === "noise";
 const row = (label, control) => el("div", { className: "row" }, el("span", { textContent: label }), control);
 const dirty = () => { $("status").textContent = "Not saved yet"; };
 const ask = (path, options = {}) => fetch(path, { ...options, headers: { "X-Secret": secret } });
@@ -71,14 +93,37 @@ function draw(file) {
     if (file.problem) body.append(el("p", { className: "warn", textContent: file.problem }));
     if (!file.enabled) return;
     const warn = el("p", { className: "warn", textContent: "No column identifies a person, so every row counts as a different person. That is unsafe if someone appears in several rows." });
-    const check = () => { warn.hidden = !!file.subject; };
+    const who = file.subject ? "c:" + file.subject : !noise() ? "" : file.one_row_per_person ? "row" : file.about_people ? "" : "nobody";
+    const others = noise() ? [["", "Please choose"], ["row", "None, but every row is a different person"], ["nobody", "None, this is not about people (exact answers)"]]
+                           : [["", "None, this is not about people"]];
+    const limits = el("div", {},
+      row("In how many groups may one person count?", number(file.max_groups_per_person, "Groups per person", v => file.max_groups_per_person = v)),
+      row("For how many rows per group may one person count?", number(file.max_rows_per_person, "Rows per person", v => file.max_rows_per_person = v)),
+      el("p", { className: "muted", textContent: "Keep 1 if nobody appears twice. Higher numbers keep more of the data but need more noise." }));
+    const ranges = [];
+    const check = () => {
+      warn.hidden = noise() || !!file.subject;
+      limits.hidden = !noise() || !file.subject;
+      for (const r of ranges) r();
+    };
     body.append(
       row("Name for the AI", text(file.name, "Name for the AI", v => file.name = v)),
       row("What is in it? Mention what is missing.", text(file.description, "Description", v => file.description = v)),
-      row("Which column identifies a person?", select([["", "None, this is not about people"], ...file.columns.map(c => [c.name, c.name])],
-        file.subject || "", "Column that identifies a person", v => { file.subject = v || null; check(); })), warn,
+      row("Which column identifies a person?", select([...others, ...file.columns.map(c => ["c:" + c.name, c.name])],
+        who, "Column that identifies a person", v => {
+          file.subject = v.startsWith("c:") ? v.slice(2) : null;
+          if (noise()) { file.one_row_per_person = v === "row"; file.about_people = v !== "nobody"; }
+          else if (file.subject) { file.one_row_per_person = false; file.about_people = true; }
+          check();
+        })), warn, limits,
       el("p", { className: "muted", textContent: "What may the AI do with each column?" }));
-    for (const c of file.columns) body.append(row(c.name, select(LEVELS, c.access, c.name, v => c.access = v)));
+    for (const c of file.columns) {
+      const range = el("div", {}, el("div", { className: "two" },
+        number(c.lower, "Lowest plausible value", v => c.lower = v), number(c.upper, "Highest plausible value", v => c.upper = v)),
+        el("p", { className: "muted", textContent: "Guess from general knowledge, not from the file. Values outside count as the nearest limit." }));
+      ranges.push(() => { range.hidden = !(noise() && file.about_people && c.type === "number" && ["aggregate", "public"].includes(c.access)); });
+      body.append(row(c.name, el("div", {}, select(LEVELS, c.access, c.name, v => { c.access = v; check(); }), range)));
+    }
     check();
   };
   box.onchange = () => { file.enabled = box.checked; fill(); dirty(); };
@@ -86,13 +131,15 @@ function draw(file) {
   return el("section", { className: "file" }, el("label", {}, box, file.path), body);
 }
 
+const show = () => { $("explain").textContent = EXPLAIN[state.privacy](); $("files").replaceChildren(...state.files.map(draw)); };
+$("privacy").onchange = () => { state.privacy = $("privacy").value; if (state.files.length) show(); dirty(); };
 $("size").oninput = dirty;
 $("save").onclick = async () => {
   $("save").disabled = true;
   $("status").textContent = "Saving…";
   try {
     const r = await ask("/save", { method: "POST", body: JSON.stringify({
-      min_group_size: Number($("size").value), datasets: state.files.filter(f => f.enabled) }) });
+      min_group_size: Number($("size").value), privacy: state.privacy, datasets: state.files.filter(f => f.enabled) }) });
     $("status").textContent = r.ok ? "Saved. Go back to Claude and ask your question." : (await r.json()).error || "Reopen this page from Claude.";
   } catch { $("status").textContent = "Claude is closed. Open it and ask for the data settings again."; }
   $("save").disabled = false;
@@ -106,7 +153,9 @@ $("save").onclick = async () => {
   $("folder").textContent = "Folder: " + state.folder;
   $("size").value = state.min_group_size;
   if (!state.files.length) $("files").append(el("p", { className: "warn", textContent: "No CSV files yet. Put some in the folder above and reload this page." }));
-  $("files").append(...state.files.map(draw));
+  $("privacy").value = state.privacy;
+  $("explain").textContent = EXPLAIN[state.privacy]();
+  if (state.files.length) show();
   $("save").disabled = false;
 })();
 </script>

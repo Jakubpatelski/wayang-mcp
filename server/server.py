@@ -23,6 +23,7 @@ ADD_OPENS = [
     for p in (
         "java.nio", "sun.nio.ch", "java.lang", "java.util", "java.io", "java.lang.reflect",
         "sun.reflect.annotation", "java.util.concurrent", "java.net", "java.lang.invoke",
+        "sun.util.calendar",  # for dates; missing from Wayang's list
     )
 ]
 

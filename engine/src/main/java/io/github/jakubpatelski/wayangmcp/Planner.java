@@ -12,13 +12,13 @@ import org.apache.wayang.basic.operators.JoinOperator;
 import org.apache.wayang.basic.operators.LocalCallbackSink;
 import org.apache.wayang.basic.operators.MapOperator;
 import org.apache.wayang.basic.operators.ReduceByOperator;
-import org.apache.wayang.basic.operators.TextFileSource;
 import org.apache.wayang.core.plan.wayangplan.WayangPlan;
 import org.apache.wayang.core.util.ReflectionUtils;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.TreeSet;
 import java.util.UUID;
 
 /** Turns a validated {@link Query} into a platform-agnostic {@link WayangPlan}. */
@@ -33,11 +33,11 @@ final class Planner {
         q.aggregates.forEach(a -> refs.add(a.ref));
 
         int subject = q.main.subject == null ? -1 : q.main.subject.index;
-        MapOperator<String, Record> left = scan(q, false, refs, subject, q.leftKey);
+        MapOperator<Record, Record> left = scan(q, false, refs, subject, q.leftKey);
         MapOperator<?, Record> rows = left;
 
         if (q.joined != null) {
-            MapOperator<String, Record> right = scan(q, true, refs, -1, q.rightKey);
+            MapOperator<Record, Record> right = scan(q, true, refs, -1, q.rightKey);
             JoinOperator<Record, Record, String> join = new JoinOperator<>(
                     r -> key(r, "L"), r -> key(r, "R"), Record.class, Record.class, String.class);
             left.connectTo(0, join, 0);
@@ -61,25 +61,27 @@ final class Planner {
         return new WayangPlan(sink);
     }
 
-    /** Read one file, apply its filters, and keep only the columns the query needs. */
-    private static MapOperator<String, Record> scan(Query q, boolean joinedSide, List<Query.Ref> allRefs,
-                                                    int subject, int joinKey) {
+    /** Read one dataset, apply its filters, and keep only the columns the query needs. */
+    private static MapOperator<Record, Record> scan(Query q, boolean joinedSide, List<Query.Ref> allRefs,
+                                                     int subject, int joinKey) {
         Catalog.Dataset dataset = joinedSide ? q.joined : q.main;
-        String header = dataset.headerLine;
         ArrayList<Query.Filter> filters = new ArrayList<>();
         for (Query.Filter f : q.filters) if (f.ref.joined == joinedSide) filters.add(f);
         ArrayList<Query.Ref> refs = new ArrayList<>(allRefs);
 
-        TextFileSource source = new TextFileSource(dataset.url);
-        FilterOperator<String> keep = new FilterOperator<>(line -> {
-            if (line.isEmpty() || Csv.stripBom(line).equals(header)) return false;
-            if (filters.isEmpty()) return true;
-            List<String> cells = Csv.split(line);
+        // Everything else stays in the file or database.
+        TreeSet<Integer> needed = new TreeSet<>();
+        if (subject >= 0) needed.add(subject);
+        if (joinKey >= 0) needed.add(joinKey);
+        for (Query.Filter f : filters) needed.add(f.ref.index);
+        for (Query.Ref r : refs) if (r != null && r.joined == joinedSide) needed.add(r.index);
+
+        MapOperator<?, Record> source = Sources.read(dataset, needed);
+        FilterOperator<Record> keep = new FilterOperator<>(cells -> {
             for (Query.Filter f : filters) if (!f.test(value(cells, f.ref))) return false;
             return true;
-        }, String.class);
-        MapOperator<String, Record> project = new MapOperator<>(line -> {
-            List<String> cells = Csv.split(line);
+        }, Record.class);
+        MapOperator<Record, Record> project = new MapOperator<>(cells -> {
             Object[] v = new Object[2 + refs.size()];
             // Without a subject column every row counts as its own subject.
             v[0] = subject < 0 ? UUID.randomUUID().toString() : text(cells, subject);
@@ -89,7 +91,7 @@ final class Planner {
                 if (r != null && r.joined == joinedSide) v[2 + i] = value(cells, r);
             }
             return new Record(v);
-        }, String.class, Record.class);
+        }, Record.class, Record.class);
         source.connectTo(0, keep, 0);
         keep.connectTo(0, project, 0);
         return project;
@@ -129,12 +131,11 @@ final class Planner {
         return g;
     }
 
-    private static String text(List<String> cells, int index) {
-        String s = index < cells.size() ? cells.get(index).trim() : "";
-        return s.isEmpty() ? null : s;
+    private static String text(Record cells, int index) {
+        return index < cells.size() ? cells.getString(index) : null; // a CSV line can be too short
     }
 
-    private static Object value(List<String> cells, Query.Ref ref) {
+    private static Object value(Record cells, Query.Ref ref) {
         String s = text(cells, ref.index);
         if (s == null || !ref.number) return s;
         try {

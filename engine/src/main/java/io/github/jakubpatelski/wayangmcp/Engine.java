@@ -15,7 +15,6 @@ import org.apache.wayang.java.Java;
 import org.apache.wayang.spark.Spark;
 
 import java.io.BufferedReader;
-import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -30,6 +29,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TimeZone;
 
 /** Long-running Wayang process. Reads one JSON request per line on stdin, writes one JSON reply per line on stdout. */
 public class Engine {
@@ -61,13 +61,18 @@ public class Engine {
                 default: throw new IllegalStateException("Unsupported platform in catalog: " + platform);
             }
         }
+        if (catalog.datasets.values().stream().anyMatch(d -> d.kind == Sources.Kind.POSTGRES)) {
+            this.wayang.register(org.apache.wayang.postgres.Postgres.plugin());
+        }
         if (catalog.platforms.isEmpty()) throw new IllegalStateException("No platform in the catalog is available.");
     }
 
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) throws Exception {
         // Wayang and Spark print to stdout, which would corrupt the reply stream.
         PrintStream replies = new PrintStream(System.out, true, StandardCharsets.UTF_8);
         System.setOut(System.err);
+        // Database and Spark turn dates into this computer's time zone; in UTC they stay as they were stored.
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
 
         Engine engine = new Engine(Catalog.load(Paths.get(args[0])));
         replies.println("{\"ready\":true}");
@@ -119,12 +124,14 @@ public class Engine {
     }
 
     private Map<String, Object> explain(Query q) {
+        Postgres.configure(this.wayang.getConfiguration(), q);
         ExecutionPlan plan = this.wayang.buildInitialExecutionPlan(
                 "mcp-explain", Planner.plan(q, this.catalog.minGroupSize, new ArrayList<>()));
         return ordered("available_platforms", this.catalog.platforms, "stages", stages(plan.toJsonList()));
     }
 
     private Map<String, Object> query(Query q) {
+        Postgres.configure(this.wayang.getConfiguration(), q);
         int k = this.catalog.minGroupSize;
         Collection<Group> groups = Collections.synchronizedList(new ArrayList<>());
         PlanCapture capture = new PlanCapture();

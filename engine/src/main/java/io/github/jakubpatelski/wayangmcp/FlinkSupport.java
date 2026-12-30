@@ -57,8 +57,8 @@ final class FlinkSupport extends FlinkBasicPlugin {
     public Collection<Mapping> getMappings() {
         List<Mapping> mappings = new ArrayList<>(super.getMappings());
         mappings.removeIf(m -> m instanceof LocalCallbackSinkMapping || m instanceof JoinMapping);
-        mappings.add(() -> replace(new LocalCallbackSink<>(x -> { }, DataSetType.none()), Sink::new));
-        mappings.add(() -> replace(new JoinOperator<>(null, null, DataSetType.none(), DataSetType.none()), LookupJoin::new));
+        mappings.add(() -> replace(new LocalCallbackSink<>(x -> { }, DataSetType.none()), ResultSink::new));
+        mappings.add(() -> replace(new JoinOperator<>(null, null, DataSetType.none(), DataSetType.none()), LookupJoinOperator::new));
         return mappings;
     }
 
@@ -72,9 +72,9 @@ final class FlinkSupport extends FlinkBasicPlugin {
     }
 
     /** Joins the main rows (first input) to a lookup dataset (second input), see {@link Planner}. */
-    private static class LookupJoin extends FlinkJoinOperator<Record, Record, String> {
+    private static class LookupJoinOperator extends FlinkJoinOperator<Record, Record, String> {
         @SuppressWarnings("unchecked")
-        LookupJoin(JoinOperator<?, ?, ?> that) {
+        LookupJoinOperator(JoinOperator<?, ?, ?> that) {
             super((JoinOperator<Record, Record, String>) that);
         }
 
@@ -100,14 +100,14 @@ final class FlinkSupport extends FlinkBasicPlugin {
 
         @Override
         protected ExecutionOperator createCopy() {
-            return new LookupJoin(this);
+            return new LookupJoinOperator(this);
         }
     }
 
     /** Collects the result, whatever its type. */
-    private static class Sink extends FlinkLocalCallbackSink<Serializable> {
+    private static class ResultSink extends FlinkLocalCallbackSink<Serializable> {
         @SuppressWarnings("unchecked")
-        Sink(LocalCallbackSink<?> that) {
+        ResultSink(LocalCallbackSink<?> that) {
             super((LocalCallbackSink<Serializable>) that);
         }
 
@@ -127,7 +127,7 @@ final class FlinkSupport extends FlinkBasicPlugin {
 
         @Override
         protected ExecutionOperator createCopy() {
-            return new Sink(this);
+            return new ResultSink(this);
         }
     }
 }

@@ -67,6 +67,7 @@ public class Engine {
                 case "flink":
                     try {
                         this.wayang.register(new FlinkSupport());
+                        this.wayang.register(Java.channelConversionPlugin());
                     } catch (NoClassDefFoundError e) { // left out of the desktop extension, like Spark
                         System.err.println("Flink is not installed; continuing without it.");
                         catalog.platforms.remove(platform);

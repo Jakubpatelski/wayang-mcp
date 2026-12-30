@@ -4,52 +4,64 @@
 
 ## With all three platforms
 
-Allowed: java, spark, flink. Wayang ran on the platform with the lowest median in 4 of 8 cases.
+Allowed: java, spark, flink. Wayang ran on the platform with the lowest median in 4 of 12 cases.
 
 | Rows | Query | Wayang ran on | Fastest | Same? | Time lost against the fastest | Planning alone | Within the noise? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 10,000 | group | Java Streams | java | yes | +196 ms (+2358%) | 304 ms | unknown |
-| 10,000 | filter | Java Streams | java | yes | +189 ms (+2997%) | 310 ms | unknown |
-| 10,000 | join | Java Streams | java | yes | +366 ms (+3550%) | 643 ms | unknown |
-| 10,000 | 2 joins | Java Streams | java | yes | +686 ms (+5005%) | 1061 ms | unknown |
-| 1,000,000 | group | Apache Flink + Java Streams | spark | no | +1985 ms (+730%) | 323 ms | unknown |
-| 1,000,000 | filter | Apache Flink + Java Streams | spark | no | +1915 ms (+1077%) | 331 ms | unknown |
-| 1,000,000 | join | Apache Flink + Java Streams / Java Streams + Apache Flink | java | no | +2085 ms (+543%) | 684 ms | unknown |
-| 1,000,000 | 2 joins | Java Streams + Apache Flink | java | no | +2431 ms (+509%) | 1132 ms | unknown |
+| 10,000 | group | Java Streams | java | yes | +198 ms (+2149%) | 303 ms | no |
+| 10,000 | filter | Java Streams | java | yes | +218 ms (+3025%) | 310 ms | no |
+| 10,000 | join | Java Streams | java | yes | +350 ms (+3154%) | 642 ms | no |
+| 10,000 | 2 joins | Java Streams | java | yes | +631 ms (+4262%) | 1046 ms | no |
+| 100,000 | group | Apache Flink + Java Streams | java | no | +655 ms (+1910%) | 303 ms | no |
+| 100,000 | filter | Apache Flink + Java Streams | java | no | +680 ms (+3078%) | 309 ms | no |
+| 100,000 | join | Apache Flink + Java Streams / Java Streams + Apache Flink | java | no | +903 ms (+2085%) | 639 ms | no |
+| 100,000 | 2 joins | Apache Flink + Java Streams / Java Streams + Apache Flink | java | no | +1143 ms (+2052%) | 1042 ms | no |
+| 1,000,000 | group | Apache Flink + Java Streams | spark | no | +1994 ms (+675%) | 327 ms | no |
+| 1,000,000 | filter | Apache Flink + Java Streams | spark | no | +1919 ms (+990%) | 332 ms | no |
+| 1,000,000 | join | Apache Flink + Java Streams / Java Streams + Apache Flink | java | no | +2206 ms (+591%) | 693 ms | no |
+| 1,000,000 | 2 joins | Apache Flink + Java Streams / Java Streams + Apache Flink | java | no | +2422 ms (+522%) | 1123 ms | no |
 
 ## Without Flink (what demo/catalog.json allows)
 
-Allowed: java, spark. Wayang ran on the platform with the lowest median in 6 of 8 cases.
+Allowed: java, spark. Wayang ran on the platform with the lowest median in 10 of 12 cases.
 
 | Rows | Query | Wayang ran on | Fastest | Same? | Time lost against the fastest | Planning alone | Within the noise? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 10,000 | group | Java Streams | java | yes | +7 ms (+82%) | 14 ms | unknown |
-| 10,000 | filter | Java Streams | java | yes | +8 ms (+129%) | 12 ms | unknown |
-| 10,000 | join | Java Streams | java | yes | +16 ms (+155%) | 25 ms | unknown |
-| 10,000 | 2 joins | Java Streams | java | yes | +26 ms (+188%) | 37 ms | unknown |
-| 1,000,000 | group | Java Streams | spark | no | +55 ms (+20%) | 14 ms | unknown |
-| 1,000,000 | filter | Java Streams | spark | no | +17 ms (+10%) | 13 ms | unknown |
-| 1,000,000 | join | Java Streams | java | yes | +18 ms (+5%) | 23 ms | unknown |
-| 1,000,000 | 2 joins | Java Streams | java | yes | +29 ms (+6%) | 41 ms | unknown |
+| 10,000 | group | Java Streams | java | yes | +6 ms (+67%) | 14 ms | no |
+| 10,000 | filter | Java Streams | java | yes | +8 ms (+106%) | 14 ms | no |
+| 10,000 | join | Java Streams | java | yes | +13 ms (+120%) | 24 ms | no |
+| 10,000 | 2 joins | Java Streams | java | yes | +22 ms (+149%) | 37 ms | no |
+| 100,000 | group | Java Streams | java | yes | +8 ms (+24%) | 13 ms | no |
+| 100,000 | filter | Java Streams | java | yes | +8 ms (+38%) | 13 ms | no |
+| 100,000 | join | Java Streams | java | yes | +14 ms (+33%) | 24 ms | no |
+| 100,000 | 2 joins | Java Streams | java | yes | +23 ms (+41%) | 38 ms | no |
+| 1,000,000 | group | Java Streams | spark | no | +26 ms (+9%) | 13 ms | no |
+| 1,000,000 | filter | Java Streams | spark | no | +0 ms (+0%) | 13 ms | yes |
+| 1,000,000 | join | Java Streams | java | yes | +30 ms (+8%) | 24 ms | no |
+| 1,000,000 | 2 joins | Java Streams | java | yes | +40 ms (+9%) | 41 ms | no |
 
 "A + B" means that one query ran partly on A and partly on B. "Time lost" is the whole difference for the user:
 a slower platform, moving data between platforms, and planning. "Planning alone" is the time of
 `explain_query`, which plans without running. It is only an indication: it can be more than the planning inside a query.
-"Within the noise": every setting was started 1 times. If the medians of those starts overlap for the two
+"Within the noise": every setting was started 3 times. If the medians of those starts overlap for the two
 settings, this benchmark cannot tell them apart.
 
 ## Times in ms: median (middle half of the runs)
 
 | Rows | Query | java | spark | flink | wayang | wayang without flink |
 | --- | --- | --- | --- | --- | --- | --- |
-| 10,000 | group | 8 (8–8) | 95 (93–95) | 374 (361–379) | 204 (198–207) | 15 (15–16) |
-| 10,000 | filter | 6 (6–7) | 78 (75–89) | 358 (357–371) | 195 (174–228) | 14 (14–15) |
-| 10,000 | join | 10 (10–12) | 132 (127–133) | 412 (409–413) | 376 (335–426) | 26 (26–28) |
-| 10,000 | 2 joins | 14 (13–14) | 148 (140–154) | 437 (433–440) | 699 (619–742) | 39 (38–41) |
-| 1,000,000 | group | 319 (318–319) | 272 (266–273) | 1010 (999–1464) | 2257 (2229–2270) | 327 (327–328) |
-| 1,000,000 | filter | 212 (211–212) | 178 (174–183) | 476 (467–510) | 2092 (2064–2142) | 195 (194–196) |
-| 1,000,000 | join | 384 (384–384) | 696 (684–711) | 1406 (1305–1478) | 2468 (2456–2547) | 402 (401–403) |
-| 1,000,000 | 2 joins | 478 (477–480) | 1549 (1542–1570) | 1632 (1623–1767) | 2909 (2900–2966) | 507 (506–507) |
+| 10,000 | group | 9 (9–9) | 90 (77–94) | 367 (364–369) | 207 (187–221) | 15 (15–17) |
+| 10,000 | filter | 7 (7–8) | 86 (76–92) | 370 (369–382) | 225 (192–259) | 15 (14–16) |
+| 10,000 | join | 11 (10–12) | 106 (102–113) | 395 (385–405) | 361 (343–473) | 24 (24–25) |
+| 10,000 | 2 joins | 15 (13–16) | 152 (141–163) | 422 (412–428) | 646 (588–687) | 37 (37–38) |
+| 100,000 | group | 34 (34–36) | 100 (98–111) | 423 (418–425) | 690 (672–732) | 42 (41–44) |
+| 100,000 | filter | 22 (22–22) | 87 (82–95) | 367 (356–376) | 702 (669–708) | 30 (29–31) |
+| 100,000 | join | 43 (43–44) | 172 (162–173) | 472 (466–476) | 946 (874–952) | 58 (57–60) |
+| 100,000 | 2 joins | 56 (54–57) | 261 (250–272) | 588 (575–602) | 1199 (1069–1222) | 79 (75–80) |
+| 1,000,000 | group | 298 (296–307) | 295 (292–305) | 898 (852–910) | 2290 (2184–2313) | 321 (313–324) |
+| 1,000,000 | filter | 196 (181–202) | 194 (191–199) | 447 (436–500) | 2113 (2012–2131) | 194 (189–219) |
+| 1,000,000 | join | 374 (362–377) | 722 (707–751) | 1225 (1159–1235) | 2579 (2424–2598) | 404 (388–405) |
+| 1,000,000 | 2 joins | 464 (452–465) | 1563 (1526–1582) | 1614 (1553–1631) | 2886 (2750–2976) | 504 (497–510) |
 
 Measured in the MCP client, so this is what a user waits for. Every answer was equal to the answer of plain Python.
 
@@ -57,11 +69,11 @@ Measured in the MCP client, so this is what a user waits for. Every answer was e
 
 | Setting | Median | Lowest–highest |
 | --- | --- | --- |
-| java | 419 | 128–710 |
-| spark | 1493 | 1451–1535 |
-| flink | 1945 | 1332–2557 |
-| wayang | 2443 | 220–4666 |
-| wayang without flink | 414 | 167–660 |
+| java | 197 | 126–640 |
+| spark | 1482 | 1156–3068 |
+| flink | 1406 | 1126–3788 |
+| wayang | 1928 | 206–3731 |
+| wayang without flink | 216 | 162–642 |
 
 This is one random query on any of the sizes. Spark starts its own services during that query.
 
@@ -71,8 +83,8 @@ This is one random query on any of the sizes. Spark starts its own services duri
 - Machine: Apple M5, 10 cores, 16 GB memory, macOS-26.5-arm64-arm-64bit-Mach-O
 - Java: openjdk version "17.0.4.1" 2022-08-12; Python 3.14.6
 - Wayang 1.2.0, Spark 3.5.8, Flink 1.20.0
-- One engine at a time. For each size, 1 rounds; each round starts every setting once, in random order.
+- One engine at a time. For each size, 3 rounds; each round starts every setting once, in random order.
 - Per start: 3 runs of each query are thrown away, then 3 runs of each are measured, in random order (seed 1).
-- System load during the run (1-minute average; 1 = one busy core, and our own queries count too): 4.1 to 6.7.
-- The whole run took 2.9 minutes.
+- System load during the run (1-minute average; 1 = one busy core, and our own queries count too): 3.0 to 6.6.
+- The whole run took 10.9 minutes.
 

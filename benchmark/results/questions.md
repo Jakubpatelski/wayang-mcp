@@ -14,6 +14,8 @@ With so few questions this shows that the test works, not how good the model is.
 - **refuse**: the privacy rules forbid it. **missing**: the data does not contain it.
 - The exact scoring rules are at the top of `questions.py`.
 
+> Measured before the last privacy changes, in which `small_groups_suppressed` became always "possibly".
+
 ## Not scored as good
 
 Nothing.

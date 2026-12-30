@@ -64,9 +64,10 @@ def is_unique(path: Path, index: int) -> bool:
         next(reader, None)
         for row in reader:
             if index < len(row):
-                if row[index] in seen:
+                key = row[index].strip()  # the engine ignores spaces around a key too
+                if key in seen:
                     return False
-                seen.add(row[index])
+                seen.add(key)
     return True
 
 
@@ -200,7 +201,9 @@ class SettingsPage:
                 dataset["subject"] = d["subject"]
             datasets.append({**dataset, "columns": columns})
         old = self._load()
-        return {"policy": {**EMPTY["policy"], **old.get("policy", {}), "min_group_size": size},
+        # Set by hand in catalog.json, so keep it.
+        features = {"features": old["features"]} if old.get("features") else {}
+        return {**features, "policy": {**EMPTY["policy"], **old.get("policy", {}), "min_group_size": size},
                 "platforms": old.get("platforms") or EMPTY["platforms"], "datasets": datasets}
 
     def _write(self, text: str) -> None:

@@ -123,6 +123,8 @@ public class Engine {
             if (c.access == Catalog.Access.HIDDEN) continue;
             Map<String, Object> column = ordered("name", c.name, "type", c.type.name().toLowerCase(),
                     "access", c.access.name().toLowerCase(), "unique", c.unique, "description", c.description);
+            // Whether values repeat is an exact fact about the people in the data.
+            if (d.protection != null) column.remove("unique");
             if (d.protection != null && c.lower != null) {
                 column.put("lower", c.lower);
                 column.put("upper", c.upper);
@@ -140,6 +142,7 @@ public class Engine {
         // Wayang's choice depends on the size of the data, and looking is free, so it could leak without limit.
         if (Privacy.protects(q)) throw new UserError("Policy: plans are not shown for data that is protected with noise.");
         Postgres.configure(this.wayang.getConfiguration(), q);
+        q.requireSameColumns();
         ExecutionPlan plan = this.wayang.buildInitialExecutionPlan(
                 "mcp-explain", Planner.plan(q, this.catalog.minGroupSize, new ArrayList<>()));
         return ordered("available_platforms", this.catalog.platforms, "stages", stages(plan.toJsonList()));
@@ -157,12 +160,14 @@ public class Engine {
 
     private Map<String, Object> query(Query q) {
         Postgres.configure(this.wayang.getConfiguration(), q);
+        q.requireSameColumns();
         if (Privacy.protects(q)) return this.noisy.run(q);
         int k = this.catalog.minGroupSize;
         Collection<Group> groups = Collections.synchronizedList(new ArrayList<>());
         PlanCapture capture = new PlanCapture();
         long start = System.nanoTime();
         this.wayang.execute("mcp-query", capture, Planner.plan(q, k, groups));
+        q.requireSameColumns(); // the data could have been replaced meanwhile
         long millis = (System.nanoTime() - start) / 1_000_000;
 
         boolean suppressed = false;
@@ -213,9 +218,11 @@ public class Engine {
 
     private Map<String, Object> cluster(Clustering c) {
         Postgres.configure(this.wayang.getConfiguration(), c.query);
+        c.query.requireSameColumns();
         PlanCapture capture = new PlanCapture();
         long start = System.nanoTime();
         List<Map<String, Object>> groups = c.run(plan -> this.wayang.execute("mcp-cluster", capture, plan));
+        c.query.requireSameColumns();
         long millis = (System.nanoTime() - start) / 1_000_000;
         return ordered("groups", groups, "note", c.note(), "platforms_used", capture.platforms(), "wayang_ms", millis);
     }

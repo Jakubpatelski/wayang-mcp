@@ -13,6 +13,7 @@ import statistics
 import subprocess
 import sys
 import tempfile
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -31,7 +32,7 @@ AVG = {"fn": "avg", "column": "salary"}
 LOW, HIGH = 20_000, 120_000
 
 
-def catalog(epsilon=0.5, budget=1000, **policy):
+def catalog(epsilon=0.5, budget=50, **policy):
     c = json.loads((ROOT / "demo/catalog-noise.json").read_text())
     c["platforms"] = ["java"]
     c["policy"] |= {"epsilon_per_query": epsilon, "epsilon_budget": budget, **policy}
@@ -82,7 +83,10 @@ async def subtraction_attack(folder, employees):
     async with server(folder, catalog(privacy="threshold")) as ask:
         assert await attack(ask, 0) == secret
     async with server(folder, catalog()) as ask:
-        errors = [abs(await attack(ask, i) - secret) for i in range(40)]
+        errors = []
+        for i in range(40):  # each time with a fresh budget
+            forget_budget(folder)
+            errors.append(abs(await attack(ask, i) - secret))
     # One guess is off by about 1.5 million. Guessing 0 would be better than this attack.
     assert statistics.median(errors) > 300_000 > secret, errors
     print(f"  subtraction attack: exact without noise ({secret:.0f}); with noise off by {statistics.median(errors):.0f} (median)")
@@ -95,6 +99,7 @@ async def noise_has_the_right_size(folder, employees):
     runs = 200
     async with server(folder, catalog()) as ask:
         for i in range(runs):
+            forget_budget(folder)
             r = await ask(dataset="employees", aggregates=[COUNT, SUM, AVG], filters=[new_noise(i)])
             assert r["noisy"] is True
             for name, value in zip(r["columns"], r["rows"][0]):
@@ -163,11 +168,15 @@ async def one_person_with_many_rows(folder, platforms):
         assert r["rows"] == [["DK", 31]] and set(r["privacy_budget"]) == {"visits", "people"}, r
         assert await ask.left("people") == before - 10_000
 
+        # Whether people repeat in the other dataset must not show in an error either; the limits per person still hold.
+        r = await ask(dataset="people", join={"dataset": "visits", "left_column": "id", "right_column": "person"})
+        assert r["rows"] == [[31]] and before - 20_000 == await ask.left("people"), r
+
         # Joins in which one person could be behind many rows of others.
         for query in ({"dataset": "wards", "join": {"dataset": "people", "left_column": "id", "right_column": "id"}},
                       {"dataset": "visits", "join": {"dataset": "people", "left_column": "ward", "right_column": "code"}}):
             assert "Policy" in str(await ask(**query)), query
-        assert await ask.left("people") == before - 10_000, "refused questions are free"
+        assert await ask.left("people") == before - 20_000, "refused questions are free"
     async with server(folder, settings(max_rows_per_person=3, max_groups_per_person=2)) as ask:
         r = await ask(dataset="visits", aggregates=both, filters=only_big)
         assert r["rows"][0][0] == 33 and abs(r["rows"][0][1] - 600) < 1, r
@@ -191,6 +200,10 @@ async def refusals_and_replies(folder):
         assert "Policy" in await ask.call("find_groups", query={"dataset": "employees", "columns": [year]})
         assert await ask.left("employees") == 10, "refused questions are free"
         assert not Path(folder, "privacy-budget.json").exists()
+
+        # Whether values repeat is a fact about the people in the data.
+        described = [(await ask.call("describe_dataset", dataset=d))["columns"] for d in ("employees", "departments")]
+        assert ["unique" in c for d in described for c in d] == [False] * len(described[0]) + [True] * len(described[1])
 
         # Data that is not about people stays exact and free.
         r = await ask(dataset="departments")
@@ -248,24 +261,69 @@ async def budget(folder):
             reset = subprocess.Popen(command, stdin=terminal, stdout=terminal, stderr=terminal)
             os.write(main, b"data/employees.csv\nreset\n")
             assert await asyncio.to_thread(reset.wait, 30) == 0
+            assert json.loads(Path(folder, "privacy-budget.json").read_text()) == {"datasets": {}}
             assert (await ask(dataset="renamed"))["privacy_budget"]["renamed"]["remaining"] == 0.5
 
         # Never fall back to "nothing spent" when the file is damaged.
-        for text in ("", "{", '{"datasets": {"data/employees.csv": {"epsilon_spent": "0"}}}'):
+        for text in ("", "{", "{}", '{"datasets": null}', '{"datasets": []}', '{"datasets": {"data/employees.csv": null}}',
+                     '{"datasets": {"data/employees.csv": {"epsilon_spent": 0}}}',
+                     '{"datasets": {"data/employees.csv": {"epsilon_spent": "0"}}}'):
             Path(folder, "privacy-budget.json").write_text(text)
             assert "cannot be read" in await ask(dataset="renamed", group_by=["city"]), text
     forget_budget(folder)
 
-    # A question that fails is paid for, and its error says nothing about the data.
-    data = Path(folder, "data/employees.csv")
-    async with server(folder, catalog(budget=1)) as ask:
-        data.rename(data.with_suffix(".away"))
-        text = await ask(dataset="employees")
-        data.with_suffix(".away").rename(data)
-        assert "Details are in the server log" in text and "/" not in text, text
-        assert await ask.left("employees") == 0.5
+    # However small epsilon is, the number of questions is limited, because every question adds to delta.
+    Path(folder, "privacy-budget.json").write_text('{"datasets": {"data/employees.csv": {"epsilon_spent": 1, "questions": 99}}}')
+    async with server(folder, catalog()) as ask:
+        assert (await ask(dataset="employees"))["privacy_budget"]["employees"]["questions_left"] == 0
+        assert "used up" in await ask(dataset="employees", group_by=["city"])
     forget_budget(folder)
-    print("  budget: survives restart, crash, renaming and failure; shared by two servers; reset only at a terminal")
+    print("  budget: survives restart, crash and renaming; shared by two servers; reset only at a terminal")
+
+
+async def replaced_file(folder):
+    """Columns are found by position. A file with other positions must not be used, in either mode."""
+    data, other = Path(folder, "data/staff.csv"), Path(folder, "data/other.csv")
+    # Moves the person to where the city was, and the secret code to where the person was.
+    before = "id,city,code\n" + "".join(f"p{i},Aarhus,secret\n" for i in range(300_000))
+    after = "code,id,city\n" + "".join(f"secret,p{i},Aarhus\n" for i in range(10))
+    question = {"dataset": "staff", "group_by": ["city"]}
+
+    def settings(privacy):
+        c = catalog(privacy=privacy)
+        c["datasets"] = [{"name": "staff", "path": "data/staff.csv", "subject": "id", "columns": [
+            {"name": "id"}, {"name": "city", "access": "public"}, {"name": "code"}]}]
+        return c
+
+    for privacy in ("threshold", "noise"):
+        data.write_text(before)
+        async with server(folder, settings(privacy)) as ask:
+            data.write_text(after)
+            text = await ask(**question)
+            assert "have changed" in text, text
+            text = await ask.call("explain_query", query={**question, "aggregates": [COUNT]})
+            assert ("have changed" if privacy == "threshold" else "Policy") in text, text
+            data.unlink()
+            text = await ask(**question)
+            assert "cannot be read" in text and "/" not in text, text
+            assert not Path(folder, "privacy-budget.json").exists(), "nothing was read, so nothing is paid"
+            data.write_text(before)
+            assert (await ask(**question))["rows"][0][0] == "Aarhus"
+    forget_budget(folder)
+
+    # Replaced while the question runs: paid for, but no answer. Paying is the signal that the run is about to start.
+    async with server(folder, settings("noise")) as ask:
+        other.write_text(after)
+        running = asyncio.create_task(ask(**question))
+        end = time.monotonic() + 30
+        while not Path(folder, "privacy-budget.json").exists() and time.monotonic() < end:
+            await asyncio.sleep(0.001)
+        os.replace(other, data)
+        text = await running
+        assert "have changed" in text, text
+        assert await ask.left("staff") == 49.5
+    forget_budget(folder)
+    print("  a file with other columns is refused, also when it is replaced during a question")
 
 
 def bad_settings(folder):
@@ -285,7 +343,13 @@ def bad_settings(folder):
             ("max_rows_per_person", lambda c: c["datasets"][0].update(max_rows_per_person=0)),
             ("policy.privacy", lambda c: c["policy"].update(privacy="noisy")),
             ("epsilon_per_query", lambda c: c["policy"].update(epsilon_per_query="0.5")),
-            ("epsilon_budget", lambda c: c["policy"].update(epsilon_budget=0.1))):
+            ("epsilon_budget", lambda c: c["policy"].update(epsilon_budget=0.1)),
+            ("more than 100 questions", lambda c: c["policy"].update(epsilon_per_query=0.001, epsilon_budget=10)),
+            ("budget: needs both", lambda c: c["datasets"][1]["columns"][-1].update(lower=0)),
+            ("listed twice", lambda c: c["datasets"].append({"name": "again", "path": "data/../data/employees.csv",
+                                                            "about_people": False, "columns": []})),
+            ("listed twice", lambda c: c["datasets"].append({"name": "again", "path": "data/employees.csv",
+                                                            "one_row_per_person": True, "columns": []}))):
         Path(folder, "catalog.json").write_text(json.dumps(without(change)))
         r = subprocess.run([sys.executable, str(ROOT / "server/server.py")], stdin=subprocess.DEVNULL, capture_output=True,
                            text=True, timeout=60, env={**os.environ, "WAYANG_MCP_CATALOG": f"{folder}/catalog.json"})
@@ -342,6 +406,7 @@ async def main():
         forget_budget(tmp)
         await refusals_and_replies(tmp)
         await budget(tmp)
+        await replaced_file(tmp)
         for platforms in (["java"], ["spark"]):
             await one_person_with_many_rows(tmp, platforms)
         bad_settings(tmp)

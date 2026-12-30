@@ -163,21 +163,28 @@ data matters.
 
 **How it works.** For each person, Wayang moves values inside the bounds and applies the two limits. Then the engine adds
 noise that is large enough to hide the largest possible person. A group is shown only if its *noisy* number of people is
-large enough. Rows, margins and averages are calculated from noisy numbers only.
+large enough, so small groups are usually left out. Rows, margins and averages are calculated from noisy numbers only.
 
 **What `public` means here.** The model may filter and group by the column, and sees a value once enough people share it.
 Counts and sums of public columns are noisy too, and `min` and `max` are refused, because they are one person's value.
 
-**The guarantee.** One question on a dataset is (0.5, 0.000001)-differentially private for adding or removing one person
-with all their rows; twenty questions together are (10, 0.00002). It assumes that `subject` really identifies people and
-that the bounds and the promises above do not come from the data. It is per dataset: somebody who is in two datasets can
-lose the budget of both.
+**The guarantee.** With the default settings, one question on a dataset is (0.5, 0.000001)-differentially private for
+adding or removing one person with all their rows, and twenty questions together are (10, 0.00002), apart from running
+time, failures and the settings themselves. It holds while the file keeps its columns, if `subject` really identifies
+people, and if the bounds and the promises above do not come from the data. It is per dataset: somebody who is in two
+datasets can lose the budget of both. With other settings, at most 100 questions per dataset are allowed.
+
+In every mode, the server compares the columns with those at start-up, before and after each question, and refuses to
+answer if they changed. Check the settings and restart it after changing columns.
 
 **What it does not cover.**
 
 - How long an answer takes, and whether a query fails or times out, can still say a little about the data.
 - An AI app that can read or write files can read the data and the budget file itself. Keep both out of its reach.
-- A copy of a data file has its own budget, and changing the data does not give a new one.
+- A copy of a data file has its own budget, and so does the same file in a catalog in another folder. Changing the data
+  does not give a new budget.
+- A number of people just above the limit for showing a group is probably too high, by more than the margin says.
+- PostgreSQL data about people cannot be used in noise mode; CSV and Parquet files can.
 - Switching back to `"threshold"` gives exact answers again, without a budget.
 - The noise uses exact whole-number arithmetic and a secure random source, because the simple method with decimal numbers
   is known to leak. The code has not been checked by an expert.

@@ -183,7 +183,7 @@ def run_query(query: Query) -> dict[str, Any]:
 
     A reply with 'noisy': true is inexact on purpose. 'margin_95' has, for each aggregate, one number per row: the noise
     is at most that large in 95 of 100 cases. null means too few people. It does not cover values moved inside the
-    bounds, or people with more rows or groups than 'one_person_counts_for_at_most'. More aggregates in one query and
+    bounds, groups close to 'groups_shown_from_about' (those are probably too high), or people with more rows or groups than 'one_person_counts_for_at_most'. More aggregates in one query and
     smaller groups mean more noise. Changing only order_by, descending or limit is free; any other change costs budget.
     """
     return engine.ask(action="query", query=query.model_dump())

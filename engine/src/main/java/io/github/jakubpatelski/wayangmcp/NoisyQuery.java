@@ -44,6 +44,10 @@ final class NoisyQuery {
         long smallestGroup;
     }
 
+    /** Always the same text, so it says nothing about the data. */
+    private static final String NOTE = "Numbers of people close to groups_shown_from_about are probably too high, by more "
+            + "than margin_95 says: smaller groups are only seen when their noise happened to be large.";
+
     private final Catalog catalog;
     private final Privacy privacy;
     private final Consumer<WayangPlan> wayang;
@@ -78,6 +82,7 @@ final class NoisyQuery {
         q.aggregates.forEach(a -> measures.add(new PersonPlanner.Measure(a)));
         Collection<PersonPlanner.Part> parts = Collections.synchronizedList(new ArrayList<>());
         this.wayang.accept(PersonPlanner.plan(q, measures, limits, parts));
+        q.requireSameColumns(); // the data could have been replaced meanwhile
 
         List<PersonPlanner.Part> groups = new ArrayList<>(parts);
         // Without this, "no answer at all" would say for certain that nobody matches the filters.
@@ -180,7 +185,7 @@ final class NoisyQuery {
         // Nothing here may depend on what was left out. The platform and the time do, so they go to the local log only.
         return Engine.ordered("columns", labels, "rows", shown, "truncated", truncated,
                 "noisy", true, "margin_95", margins,
-                "small_groups_suppressed", "possibly", "groups_shown_from_about", answer.smallestGroup,
+                "small_groups_suppressed", "possibly", "groups_shown_from_about", answer.smallestGroup, "note", NOTE,
                 "one_person_counts_for_at_most", Engine.ordered("rows_per_group", limits.maxRows, "groups", limits.maxGroups),
                 "repeated_answer", repeated, "privacy_budget", budgets);
     }
@@ -190,7 +195,8 @@ final class NoisyQuery {
         BigDecimal left = this.privacy.budget.remaining(key);
         return Engine.ordered("remaining", left, "total", this.privacy.epsilonBudget,
                 "per_question", this.privacy.epsilonPerQuery,
-                "questions_left", left.divideToIntegralValue(this.privacy.epsilonPerQuery).longValue());
+                "questions_left", Math.min(this.privacy.budget.questionsLeft(key),
+                        left.divideToIntegralValue(this.privacy.epsilonPerQuery).longValue()));
     }
 
     /** The same text for the same question. Sorting and limit are not in it: they do not need the data again. */

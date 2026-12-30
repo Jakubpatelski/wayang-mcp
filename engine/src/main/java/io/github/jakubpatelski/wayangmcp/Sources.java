@@ -45,6 +45,11 @@ final class Sources {
         ChronoUnit since1970;
         /** A moment in time (shown in UTC) instead of a local date and time. */
         boolean utc;
+
+        @Override
+        public String toString() {
+            return this.supported + "/" + this.number + "/" + this.scale + "/" + this.since1970 + "/" + this.utc;
+        }
     }
 
     private Sources() {
@@ -53,6 +58,38 @@ final class Sources {
     /** The columns that really exist, in order. The catalog is checked against them. */
     static Map<String, Format> schema(Catalog.Dataset d) throws Exception {
         return d.kind == Kind.PARQUET ? ParquetFiles.schema(d) : Postgres.schema(d);
+    }
+
+    /**
+     * What must stay the same while the server runs. The catalog was checked against the columns at start-up. If the
+     * data is replaced, another column can sit where the person or a public column was.
+     */
+    static String shape(Catalog.Dataset d, Map<String, Format> schema) {
+        switch (d.kind) {
+            case CSV: return d.headerLine; // columns are found by position
+            // By position too: on Java Streams, Wayang returns the columns in the order of the file.
+            case PARQUET: return schema.toString();
+            default: // PostgreSQL finds columns by name, so other columns and the order do not matter
+                StringBuilder used = new StringBuilder();
+                for (String name : d.columns.keySet()) used.append(name).append('=').append(schema.get(name)).append('\n');
+                return used.toString();
+        }
+    }
+
+    /** Call this before reading the data, and again after it, before anything is released. */
+    static void requireSameColumns(Catalog.Dataset d) {
+        String now;
+        try {
+            if (d.kind == Kind.CSV) now = Csv.header(d.file);
+            else now = shape(d, d.kind == Kind.PARQUET ? ParquetFiles.schema(d) : Postgres.columns(d));
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new UserError("The data of '" + d.name + "' cannot be read. Its owner can find details in the server log.");
+        }
+        if (!d.shape.equals(now)) {
+            throw new UserError("The columns of '" + d.name + "' have changed, so it cannot be used. Its owner should check "
+                    + "the data settings and then restart the server.");
+        }
     }
 
     /** A join on a repeated key would multiply rows and make small groups look large, so verify the claim. */

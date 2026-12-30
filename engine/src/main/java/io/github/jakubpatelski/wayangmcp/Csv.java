@@ -5,6 +5,11 @@
  */
 package io.github.jakubpatelski.wayangmcp;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,6 +22,14 @@ final class Csv {
     /** Excel puts an invisible mark (BOM) at the start of UTF-8 files; it is not part of the first column name. */
     static String stripBom(String line) {
         return line.startsWith("\uFEFF") ? line.substring(1) : line;
+    }
+
+    /** The first line, or null if the file is empty. */
+    static String header(Path file) throws IOException {
+        try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+            String line = reader.readLine();
+            return line == null ? null : stripBom(line);
+        }
     }
 
     static List<String> split(String line) {

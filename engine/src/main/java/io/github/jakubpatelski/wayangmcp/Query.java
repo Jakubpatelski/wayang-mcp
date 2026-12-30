@@ -178,8 +178,9 @@ public class Query {
         for (Column c : new Column[]{left, right}) {
             if (c.access == Access.AGGREGATE) throw new UserError("Column '" + c.name + "' cannot be a join key.");
         }
-        // A repeated key would multiply rows, and so make small groups look large.
-        if (!right.unique) {
+        // A repeated key would multiply rows, and so make small groups look large. In noise mode, whether people repeat is
+        // private, so it must not show in an error; there the limits per person make a repeated key harmless.
+        if (!right.unique && join.dataset.protection == null) {
             throw new UserError("Join onto a lookup dataset: '" + join.dataset.name + "." + right.name + "' is not unique.");
         }
         join.left = new Ref(leftName, source, left.index, false);
@@ -190,6 +191,10 @@ public class Query {
     /** Dataset number 0 is the main one, the others are in the order in which they are joined. */
     Dataset source(int number) {
         return number == 0 ? this.main : this.joins.get(number - 1).dataset;
+    }
+
+    void requireSameColumns() {
+        for (int i = 0; i <= this.joins.size(); i++) Sources.requireSameColumns(source(i));
     }
 
     List<String> labels() {

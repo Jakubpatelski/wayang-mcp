@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -65,12 +66,25 @@ final class Privacy {
         if (p.epsilonBudget.compareTo(p.epsilonPerQuery) < 0) {
             throw new IllegalStateException("policy.epsilon_budget must be at least epsilon_per_query");
         }
+        if (p.epsilonBudget.divideToIntegralValue(p.epsilonPerQuery).intValue() > Budget.MAX_QUESTIONS) {
+            throw new IllegalStateException("policy: epsilon_budget / epsilon_per_query allows more than " + Budget.MAX_QUESTIONS
+                    + " questions; raise epsilon_per_query or lower epsilon_budget");
+        }
         Path folder = catalogFile.toRealPath().getParent();
+        Map<String, String> aboutWhom = new HashMap<>();
         p.budget = new Budget(folder, p.epsilonBudget);
         for (JsonNode node : root.path("datasets")) {
             Catalog.Dataset d = catalog.datasets.get(node.path("name").asText());
             if (d == null) continue; // left out, because support for this kind of source is not installed
             d.protection = protection(node, d, folder);
+            // The same data under a second name must not give exact answers, or protect rows where the first protects people.
+            String data = d.file == null ? d.database.url + " " + d.table : d.file.toRealPath().toString();
+            String who = d.protection == null ? "nobody" : d.subject == null ? "every row" : "column " + d.subject.name;
+            String before = aboutWhom.putIfAbsent(data, who);
+            if (before != null && !before.equals(who)) {
+                throw new IllegalStateException(d.name + ": its data is listed twice, and the settings disagree about who the "
+                        + "rows are about");
+            }
         }
         return p;
     }
@@ -86,8 +100,10 @@ final class Privacy {
     }
 
     private static Protection protection(JsonNode node, Catalog.Dataset d, Path folder) throws IOException {
-        if (!node.path("about_people").asBoolean(true)) {
+        boolean aboutPeople = node.path("about_people").asBoolean(true);
+        if (!aboutPeople) {
             if (d.subject != null) throw new IllegalStateException(d.name + ": has a 'subject', so it is about people");
+            for (Catalog.Column c : d.columns.values()) checkBounds(d, c, false);
             return null;
         }
         boolean oneRow = node.path("one_row_per_person").asBoolean(false);
@@ -101,7 +117,7 @@ final class Privacy {
             p.maxRows = limit(node, d, "max_rows_per_person");
             p.maxGroups = limit(node, d, "max_groups_per_person");
         }
-        for (Catalog.Column c : d.columns.values()) checkBounds(d, c);
+        for (Catalog.Column c : d.columns.values()) checkBounds(d, c, true);
         if (d.file == null) {
             // The budget needs a name that stays the same for the same data. A database has none that is clearly safe:
             // a view, a new copy of the table or another address of the server would start with an unused budget.
@@ -122,10 +138,10 @@ final class Privacy {
         return value.asInt();
     }
 
-    private static void checkBounds(Catalog.Dataset d, Catalog.Column c) {
+    private static void checkBounds(Catalog.Dataset d, Catalog.Column c, boolean aboutPeople) {
         String name = d.name + "." + c.name;
         if (c.lower == null && c.upper == null) {
-            if (c.type != Catalog.Type.NUMBER || c.access != Catalog.Access.AGGREGATE) return;
+            if (!aboutPeople || c.type != Catalog.Type.NUMBER || c.access != Catalog.Access.AGGREGATE) return;
             throw new IllegalStateException(name + ": noise needs \"lower\" and \"upper\", the lowest and highest value that "
                     + "is plausible. Choose them from general knowledge; do not look them up in the data, because that leaks it");
         }

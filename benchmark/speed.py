@@ -70,7 +70,7 @@ def check(reply, expected, where):
 async def one_engine(folder, setting, size, start, args, expected, log):
     """Start one engine, warm it up, measure, and stop it again."""
     rows, problem = [], None
-    catalog = make_catalog(folder, f"{setting}.json", SETTINGS[setting], extra=[add_cities(folder)])
+    catalog = make_catalog(folder, f"{setting}.json", platforms=SETTINGS[setting], extra=[add_cities(folder)])
     async with server(catalog, log) as ask:
         for phase, repeats in (("warmup", args.warmup), ("measured", args.repeats)):
             order = list(QUERIES) * repeats

@@ -166,6 +166,14 @@ Dates are shown as `2024-01-31`, and timestamps with a time zone in UTC. `unique
 
 With `"privacy": "noise"` (below), several joins, buckets, trends and clusters are refused.
 
+## Platforms
+
+`"platforms"` in the catalog can contain `"java"`, `"spark"` and `"flink"`; Wayang chooses between them. All three work in
+one process. We advise `["java", "spark"]`: in our measurements, adding Flink made Wayang choose slower plans. Flink cannot
+read Parquet by itself, and reads PostgreSQL through Java.
+
+See [benchmark/README.md](benchmark/README.md) for speed, privacy attacks and questions to Claude.
+
 ## Privacy modes
 
 `"privacy"` in the `policy` part of the catalog (or the first question on the settings page) chooses the mode:
@@ -265,6 +273,7 @@ datasets. Every reset weakens the guarantee: old and new answers together reveal
 | `engine/.../Engine.java` | Runs plans, drops small groups, formats results |
 | `engine/.../Catalog.java` | Loads the catalog |
 | `engine/.../Sources.java`, `Postgres.java`, `ParquetFiles.java` | Read the three kinds of data |
+| `engine/.../FlinkSupport.java` | Works around problems of Wayang 1.2.0 with Flink |
 | `engine/.../Bucket.java`, `Trend.java` | Date and number buckets, and the trend over them |
 | `engine/.../Clustering.java` | k-means as a Wayang loop |
 | `engine/.../Privacy.java` | Noise mode: settings, and the gate that refuses every analysis it does not know |
@@ -272,6 +281,7 @@ datasets. Every reset weakens the guarantee: old and new answers together reveal
 | `engine/.../Draw.java`, `Work.java` | Noise mode: keeps a few random rows or groups per person; counts work for the tests |
 | `engine/.../NoisyQuery.java`, `Noise.java` | Noise mode: adds the noise, leaves out groups, writes the reply |
 | `engine/.../Budget.java` | Noise mode: how much has been asked |
+| `benchmark/` | Measures speed, privacy attacks and the answers of Claude |
 
 ## Limits
 

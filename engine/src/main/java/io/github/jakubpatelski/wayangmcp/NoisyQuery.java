@@ -35,6 +35,9 @@ final class NoisyQuery {
     /** Per question, the chance that a group is shown although one person alone could make it appear. */
     static final double DELTA = 1e-6;
 
+    /** Longer than most questions on Java Streams take, and short enough not to annoy. */
+    private static final long TIME_STEP_MILLIS = 500;
+
     private static final ObjectMapper JSON = new ObjectMapper();
 
     /** A finished answer, before sorting and limiting. */
@@ -70,10 +73,30 @@ final class NoisyQuery {
         boolean repeated = answer != null;
         if (!repeated) {
             this.privacy.budget.spend(Privacy.charged(q), this.privacy.epsilonPerQuery); // always before looking at data
-            answer = answer(q);
+            long start = System.nanoTime();
+            try {
+                answer = answer(q);
+            } finally {
+                waitForNextStep(start);
+            }
             this.answers.put(question, answer);
         }
         return reply(q, answer, repeated);
+    }
+
+    /**
+     * Reply only after a whole number of steps, also when the question fails. Most questions on small data then take the
+     * same time, whatever is in the data. This makes measuring harder, but not impossible: work that takes longer
+     * than a step still shows as an extra step.
+     */
+    private static void waitForNextStep(long start) {
+        long step = TIME_STEP_MILLIS * 1_000_000;
+        long wait = step - (System.nanoTime() - start) % step;
+        try {
+            Thread.sleep(wait / 1_000_000, (int) (wait % 1_000_000));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private Answer answer(Query q) {

@@ -178,9 +178,9 @@ public class Catalog {
         try (BufferedReader reader = Files.newBufferedReader(csv, StandardCharsets.UTF_8)) {
             reader.readLine();
             for (String line; (line = reader.readLine()) != null; ) {
-                List<String> cells = Csv.split(line);
+                List<String> cells = line.isEmpty() ? null : Csv.row(line, d.fields.size());
                 // Trimmed, because the join compares trimmed keys.
-                if (index < cells.size() && !seen.add(cells.get(index).trim())) {
+                if (cells != null && !seen.add(cells.get(index).trim())) {
                     throw new IllegalStateException(d.name + ": a column marked unique has repeated values");
                 }
             }

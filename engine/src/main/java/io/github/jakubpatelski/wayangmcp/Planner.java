@@ -12,6 +12,7 @@ import org.apache.wayang.basic.operators.JoinOperator;
 import org.apache.wayang.basic.operators.LocalCallbackSink;
 import org.apache.wayang.basic.operators.MapOperator;
 import org.apache.wayang.basic.operators.ReduceByOperator;
+import org.apache.wayang.core.plan.wayangplan.UnaryToUnaryOperator;
 import org.apache.wayang.core.plan.wayangplan.WayangPlan;
 import org.apache.wayang.core.util.ReflectionUtils;
 
@@ -61,11 +62,21 @@ final class Planner {
         Privacy.requireExactAllowed(q);
         List<Query.Ref> refs = new ArrayList<>(q.groupBy);
         q.aggregates.forEach(a -> refs.add(a.ref));
+        // A lookup dataset can be about people too: 8 patients of one doctor must not show that doctor's own columns.
+        int lookupPeople = 0;
+        for (int i = 1; i <= q.joins.size(); i++) {
+            Catalog.Column person = q.source(i).subject;
+            if (person == null) continue;
+            refs.add(new Query.Ref("person", i, person.index, false));
+            lookupPeople++;
+        }
         MapOperator<?, Record> rows = rows(q, refs);
 
         ArrayList<Query.Ref> groups = new ArrayList<>(q.groupBy);
         int cells = q.aggregates.size();
-        MapOperator<Record, Group> start = new MapOperator<>(r -> toGroup(r, groups, cells, k), Record.class, Group.class);
+        int others = lookupPeople;
+        MapOperator<Record, Group> start =
+                new MapOperator<>(r -> toGroup(r, groups, cells, others, k), Record.class, Group.class);
         ReduceByOperator<Group, String> reduce =
                 new ReduceByOperator<>(Group::keyString, Group::merge, String.class, Group.class);
         LocalCallbackSink<Group> sink = LocalCallbackSink.createCollectingSink(out, Group.class);
@@ -89,10 +100,12 @@ final class Planner {
         for (Query.Filter f : filters) needed.add(f.ref.index);
         for (Query.Ref r : refs) if (r != null && r.source == sourceNumber) needed.add(r.index);
 
-        MapOperator<?, Record> source = Sources.read(dataset, needed);
+        UnaryToUnaryOperator<?, Record> source = Sources.read(dataset, needed);
         FilterOperator<Record> keep = new FilterOperator<>(cells -> {
-            for (Query.Filter f : filters) if (!f.test(value(cells, f.ref))) return false;
-            return true;
+            boolean all = true;
+            // Test every filter, also after one fails: stopping early makes the time depend on whether a row got that far.
+            for (Query.Filter f : filters) all &= f.test(value(cells, f.ref));
+            return all;
         }, Record.class);
         MapOperator<Record, Record> project = new MapOperator<>(cells -> {
             Object[] v = new Object[2 + refs.size()];
@@ -122,7 +135,7 @@ final class Planner {
         return new Record(v);
     }
 
-    private static Group toGroup(Record r, List<Query.Ref> groupBy, int cells, int k) {
+    private static Group toGroup(Record r, List<Query.Ref> groupBy, int cells, int others, int k) {
         int groups = groupBy.size();
         Group g = new Group();
         g.k = k;
@@ -132,15 +145,17 @@ final class Planner {
             Bucket bucket = groupBy.get(i).bucket;
             g.key[i] = bucket == null ? r.getField(2 + i) : bucket.of(r.getField(2 + i));
         }
-        String subject = (String) r.getField(0);
-        if (subject != null) g.subjects.add(subject);
+        String[] people = new String[1 + others]; // one from every dataset about people
+        people[0] = (String) r.getField(0);
+        for (int i = 0; i < others; i++) people[1 + i] = (String) r.getField(2 + groups + cells + i);
+        g.people = new People(people);
         g.cells = new Group.Cell[cells];
         for (int i = 0; i < cells; i++) {
             Group.Cell c = new Group.Cell();
             Object v = r.getField(2 + groups + i);
+            c.people = new People(v == null ? new String[people.length] : people);
             if (v != null) {
                 c.n = 1;
-                if (subject != null) c.subjects.add(subject);
                 if (v instanceof Double) c.sum = c.min = c.max = (Double) v;
             }
             g.cells[i] = c;

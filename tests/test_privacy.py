@@ -5,9 +5,13 @@ Noise is random, so some checks are statistical. Their limits are so wide that a
 than once in 100,000 runs.
 """
 import asyncio
+import contextlib
 import csv
+import http.client
+import io
 import json
 import os
+import random
 import signal
 import statistics
 import subprocess
@@ -21,6 +25,7 @@ from mcp import Client, StdioServerParameters
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "server"))
+import settings_page as page_module  # noqa: E402
 from server import find_java  # noqa: E402
 from settings_page import Invalid, SettingsPage  # noqa: E402
 
@@ -281,6 +286,97 @@ async def budget(folder):
     print("  budget: survives restart, crash and renaming; shared by two servers; reset only at a terminal")
 
 
+async def slow_questions(folder):
+    """No question may be so slow that its time, or a time-out, shows whether somebody passed the earlier filters."""
+    is_like = lambda text: {"column": "city", "op": "contains", "value": text}
+    in_list = lambda n: {"column": "city", "op": "in", "value": ["x"] * n}
+    for privacy in ("threshold", "noise"):
+        async with server(folder, catalog(privacy=privacy)) as ask:
+            assert (await ask(dataset="employees", filters=[is_like("COPENHAGEN")]))["rows"], "capitals do not matter"
+            assert isinstance(await ask(dataset="employees", filters=[is_like("aΣ" * 100)] * 20), dict), "at the limits"
+            assert isinstance(await ask(dataset="employees", filters=[in_list(200)]), dict)
+            before = await ask.left("employees") if privacy == "noise" else None
+            for query in ({"filters": [is_like("aΣ" * 101)]}, {"filters": [in_list(201)]}, {"filters": [new_noise(1)] * 21},
+                          {"group_by": ["city"] * 11}, {"aggregates": [COUNT] * 21}):
+                text = await ask(dataset="employees", **query)
+                assert "At most" in text or "at most" in text, text
+            assert "too long" in await ask(dataset="x" * 100_000)
+            # Failing and being too slow look the same.
+            text = await ask(dataset="employees", limit=10 ** 2000)
+            assert "failed or took longer than 120 seconds" in text, text
+            if privacy == "noise":
+                assert await ask.left("employees") == before, "refused questions are free"
+                start = time.monotonic()
+                await ask(dataset="employees", filters=[new_noise(3)])
+                assert time.monotonic() - start >= 0.5, "replies wait for a fixed step"
+    forget_budget(folder)
+    print("  slow filters are refused, failures all look the same")
+
+
+async def threshold_leaks(folder):
+    data = Path(folder, "data")
+    # Two doctors with gout have 16 patients. Everybody else sees one of 8 healthy doctors.
+    (data / "doctors.csv").write_text("id,illness,hours\n" + "".join(
+        f"d{i},{'gout' if i < 2 else 'none'},{40 if i < 2 else ''}\n" for i in range(10)))
+    (data / "patients.csv").write_text("id,doctor,ward\n" + "".join(f"p{i},d{i % 10},w\n" for i in range(80)))
+    (data / "wards.csv").write_text("id,floor\nw,1\n")
+    settings = catalog(privacy="threshold")
+    settings["datasets"] += [
+        {"name": "doctors", "path": "data/doctors.csv", "subject": "id", "columns": [
+            {"name": "id", "access": "key", "unique": True}, {"name": "illness", "access": "public"},
+            {"name": "hours", "type": "number", "access": "public"}]},
+        {"name": "wards", "path": "data/wards.csv", "columns": [
+            {"name": "id", "access": "key", "unique": True}, {"name": "floor", "access": "public"}]},
+        {"name": "patients", "path": "data/patients.csv", "subject": "id", "columns": [
+            {"name": "id"}, {"name": "doctor", "access": "key"}, {"name": "ward", "access": "key"}]}]
+    to_doctor = {"dataset": "doctors", "left_column": "doctor", "right_column": "id"}
+    to_ward = {"dataset": "wards", "left_column": "ward", "right_column": "id"}
+    for platform in ("java", "spark"):
+        settings["platforms"] = [platform]
+        async with server(folder, settings) as ask:
+            for joins in ({"join": to_doctor}, {"joins": [to_doctor]}, {"joins": [to_ward, to_doctor]}):
+                r = await ask(dataset="patients", group_by=["doctors.illness"], **joins)
+                assert r["rows"] == [["none", 64]], r  # 16 patients, but only 2 doctors
+                # The hours of the same 2 doctors, in a group with all 10.
+                r = await ask(dataset="patients", aggregates=[COUNT, {"fn": "avg", "column": "doctors.hours"}], **joins)
+                assert r["rows"] == [[80, None]], r
+
+    # The reply must not tell whether somebody with a certain value exists.
+    async with server(folder, settings | {"platforms": ["java"]}) as ask:
+        somebody, nobody = [await ask(dataset="doctors", filters=[{"column": "illness", "op": "eq", "value": v}])
+                            for v in ("gout", "flu")]
+        for reply in (somebody, nobody):
+            assert reply.pop("small_groups_suppressed") == "possibly" and reply.pop("wayang_ms") >= 0
+        assert somebody == nobody, (somebody, nobody)
+    settings["policy"]["min_group_size"] = 1
+    async with server(folder, settings | {"platforms": ["java"]}) as ask:
+        assert (await ask(dataset="doctors"))["small_groups_suppressed"] is False
+    print("  people in lookup datasets are protected; replies do not say whether a small group exists")
+
+
+async def odd_csv_lines(folder):
+    """Cells are the same as in Python's reader, and lines with too many or too few cells are left out."""
+    rnd = random.Random(5)
+    lines = ['5",secret,6"', '"a,b",secret,c', '"say ""hi""",secret,c', 'a"b"c,secret,"d"e', '"x"y"z,secret,""', ' "a,secret,b',
+             '5",91234,6",2', "short,secret", '"open,secret,c'] + ["".join(rnd.choice('ab," ') for _ in range(12)) for _ in range(400)]
+    Path(folder, "data/odd.csv").write_text("size,hidden,screen\n" + "\n".join(lines) + "\n")
+    want = {}
+    for line in lines:
+        cells = next(csv.reader(io.StringIO(line)))
+        if len(cells) == 3:
+            key = tuple(c.strip() or None for c in (cells[0], cells[2]))
+            want[key] = want.get(key, 0) + 1
+    settings = catalog(privacy="threshold", min_group_size=1, max_rows=1000)
+    settings["datasets"] = [{"name": "odd", "path": "data/odd.csv", "columns": [
+        {"name": "size", "access": "public"}, {"name": "hidden"}, {"name": "screen", "access": "public"}]}]
+    async with server(folder, settings) as ask:
+        r = await ask(dataset="odd", group_by=["size", "screen"])
+        got = {(a, b): n for a, b, n in r["rows"]}
+        assert got == want and ('5"', '6"') in got, {k: (got.get(k), want.get(k)) for k in set(got) ^ set(want)}
+        assert "91234" not in str(r) and "Left out" not in str(r)
+    print("  odd CSV lines do not move hidden values")
+
+
 async def replaced_file(folder):
     """Columns are found by position. A file with other positions must not be used, in either mode."""
     data, other = Path(folder, "data/staff.csv"), Path(folder, "data/other.csv")
@@ -394,6 +490,85 @@ async def settings_page(folder):
     print("  settings page writes a working noise catalog")
 
 
+def safe_saving(folder):
+    """Nothing on the settings page may silently lose settings or weaken the protection."""
+    path = Path(folder, "catalog.json")
+    settings = catalog(future=1) | {"features": ["clustering"], "note": "by hand", "connections": {"db": {"user": "me"}}}
+    settings["datasets"][0] |= {"future": 1}
+    settings["datasets"][0]["columns"][3]["future"] = 1
+    table = {"name": "table", "type": "postgres", "connection": "db", "table": "t", "columns": []}
+    settings["datasets"].append(table)
+    path.write_text(json.dumps(settings))
+    page = SettingsPage(Path(folder), reload=lambda: None)
+    address, secret = page.start().split("/#")
+
+    def http_request(method, where, body=b"", **headers):
+        connection = http.client.HTTPConnection(address.removeprefix("http://"), timeout=20)
+        connection.request(method, where, body, {"X-Secret": secret, **headers})
+        r = connection.getresponse()
+        return r.status, json.loads(r.read()), r.headers.get("X-Version")
+
+    def form(state, **changes):
+        return {k: state[k] for k in ("min_group_size", "privacy", "version")} | {
+            "datasets": [f for f in state["files"] if f["enabled"]]} | changes
+
+    def refused(wanted, expected):
+        before = path.read_bytes()
+        status, reply, _ = http_request("POST", "/save", json.dumps(wanted).encode())
+        assert status == 400 and expected in reply["error"] and path.read_bytes() == before, reply
+
+    # Saving without changes keeps what the page does not know.
+    old_tab = http_request("GET", "/state")[1]
+    status, _, version = http_request("POST", "/save", json.dumps(form(old_tab, min_group_size=6)).encode())
+    saved = json.loads(path.read_text())
+    assert status == 200 and saved["note"] == "by hand" and saved["features"] == ["clustering"] and table in saved["datasets"]
+    staff = next(d for d in saved["datasets"] if d["name"] == "employees")
+    assert staff["future"] == saved["policy"]["future"] == staff["columns"][3]["future"] == 1, saved
+
+    # An old tab cannot overwrite newer settings; the tab that saved can go on.
+    refused(form(old_tab, min_group_size=7), "somewhere else")
+    assert http_request("POST", "/save", json.dumps(form(old_tab, version=version)).encode())[0] == 200
+    now = http_request("GET", "/state")[1]
+    refused(form(now, privacy="threshold"), "turn off the noise")
+    for length in ("-1", "x", "6000000"):
+        assert http_request("POST", "/save", **{"Content-Length": length})[0] == 400, length
+    assert http_request("POST", "/save", json.dumps(form(now, privacy="threshold", turn_off_noise=True)).encode())[0] == 200
+
+    # A damaged file is reported, not replaced by the defaults.
+    path.write_text(path.read_text()[:-20])
+    status, reply, _ = http_request("GET", "/state")
+    assert status == 400 and "damaged" in reply["error"], reply
+    refused(form(now), "somewhere else")
+    refused({k: v for k, v in form(now).items() if k != "version"}, "damaged")
+
+    # Many requests open one tab, and the secret does not get into the log.
+    class Browser:
+        def __init__(self, works):
+            self.works, self.tabs, self.real = works, 0, page_module.subprocess.run
+
+        def __call__(self, *args, **kwargs):
+            self.tabs += 1
+            if not self.works:
+                raise OSError("no browser")
+
+    if sys.platform != "win32":
+        for works in (True, False):
+            page = SettingsPage(Path(folder), reload=lambda: None)
+            browser, log = Browser(works), io.StringIO()
+            page_module.subprocess.run = browser
+            try:
+                with contextlib.redirect_stderr(log):
+                    assert [page.open() for _ in range(5)] == [works] * 5
+            finally:
+                page_module.subprocess.run = browser.real
+            assert browser.tabs == (1 if works else 5) and page.secret not in log.getvalue()
+        file = Path(log.getvalue().split(": ")[-1].strip())
+        assert page.secret in file.read_text() and file.stat().st_mode & 0o077 == 0
+        for line in log.getvalue().splitlines():
+            Path(line.split(": ")[-1]).unlink()
+    print("  settings page: no lost settings, no silent change to exact answers")
+
+
 async def main():
     classpath = os.pathsep.join([str(ROOT / "engine/target/test-classes"), os.environ["WAYANG_MCP_CLASSPATH"]])
     subprocess.run([find_java(), "-cp", classpath, "io.github.jakubpatelski.wayangmcp.NoiseCheck"], check=True)
@@ -407,10 +582,14 @@ async def main():
         await refusals_and_replies(tmp)
         await budget(tmp)
         await replaced_file(tmp)
+        await slow_questions(tmp)
+        await threshold_leaks(tmp)
+        await odd_csv_lines(tmp)
         for platforms in (["java"], ["spark"]):
             await one_person_with_many_rows(tmp, platforms)
         bad_settings(tmp)
         await settings_page(tmp)
+        safe_saving(tmp)
     print("privacy: all checks passed")
 
 

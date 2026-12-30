@@ -55,7 +55,7 @@ const EXPLAIN = {
   threshold: () => "Someone could still work out a hidden value by comparing several answers.",
   noise: () => `Random noise is added to every answer, so comparing answers says little about one person. Best with hundreds of people: groups under about 30 to 90 people are left out. The AI can ask about ${state.questions} questions per file, ever. To start over, see "Reset the budget" in the project's README.`
 };
-let state;
+let state, saved;  // saved: how answers are protected in the saved settings
 
 function el(tag, props = {}, ...children) {
   const e = Object.assign(document.createElement(tag), props);
@@ -135,11 +135,14 @@ const show = () => { $("explain").textContent = EXPLAIN[state.privacy](); $("fil
 $("privacy").onchange = () => { state.privacy = $("privacy").value; if (state.files.length) show(); dirty(); };
 $("size").oninput = dirty;
 $("save").onclick = async () => {
+  const off = saved === "noise" && !noise();
+  if (off && !confirm("Turn the noise off? Answers become exact and unlimited, so comparing them can reveal single people.")) return;
   $("save").disabled = true;
   $("status").textContent = "Saving…";
   try {
     const r = await ask("/save", { method: "POST", body: JSON.stringify({
-      min_group_size: Number($("size").value), privacy: state.privacy, datasets: state.files.filter(f => f.enabled) }) });
+      min_group_size: Number($("size").value), privacy: state.privacy, version: state.version, turn_off_noise: off, datasets: state.files.filter(f => f.enabled) }) });
+    if (r.ok) { state.version = r.headers.get("X-Version"); saved = state.privacy; }
     $("status").textContent = r.ok ? "Saved. Go back to Claude and ask your question." : (await r.json()).error || "Reopen this page from Claude.";
   } catch { $("status").textContent = "Claude is closed. Open it and ask for the data settings again."; }
   $("save").disabled = false;
@@ -147,9 +150,15 @@ $("save").onclick = async () => {
 (async () => {
   try {
     const r = await ask("/state");
-    if (!r.ok) throw 0;
-    state = await r.json();
-  } catch { $("files").append(el("p", { className: "warn", textContent: "This page has expired. Ask Claude to open the data settings again." })); return; }
+    const answer = await r.json();
+    if (!r.ok) throw answer.error;
+    state = answer;
+    saved = state.privacy;
+  } catch (problem) {
+    const text = typeof problem === "string" ? problem : "This page has expired. Ask Claude to open the data settings again.";
+    $("files").append(el("p", { className: "warn", textContent: text }));
+    return;
+  }
   $("folder").textContent = "Folder: " + state.folder;
   $("size").value = state.min_group_size;
   if (!state.files.length) $("files").append(el("p", { className: "warn", textContent: "No CSV files yet. Put some in the folder above and reload this page." }));

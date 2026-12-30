@@ -100,10 +100,10 @@ class Engine:
             line = self._exchange(json.dumps(request))
             if not line:
                 self._stop()
-        if not line:
+        reply = json.loads(line) if line else {"failed": True}
+        if "failed" in reply:
             raise ToolError(f"The query was stopped: it failed or took longer than {self._timeout:g} seconds. "
                             "Try a simpler query.")
-        reply = json.loads(line)
         if "error" in reply:
             raise ToolError(reply["error"])
         return reply
@@ -149,7 +149,7 @@ mcp = MCPServer(
     instructions=(
         "Analyses private data that stays on this machine. Call list_datasets, then describe_dataset, then "
         "run_query. Only aggregates are returned, and groups with too few people are left out: when "
-        "small_groups_suppressed is true, tell the user the result is incomplete. "
+        "small_groups_suppressed is 'possibly', tell the user that small groups may be missing. "
         "When a reply says noisy, the numbers are deliberately inexact to protect people: give them with their margin "
         "from margin_95, say that small groups are missing, and do not call small differences real. Each new question "
         "uses up a privacy budget that only the owner of the data can reset, so plan a few good questions and tell the "

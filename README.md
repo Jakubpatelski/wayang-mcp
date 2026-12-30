@@ -52,7 +52,7 @@ You need Java 17, Python 3.11+ and Git. These commands are for macOS and Linux.
    export WAYANG_MCP_CLASSPATH="$PWD/engine/target/classes:$PWD/engine/target/lib/*"
    .venv/bin/python tests/test_server.py
    .venv/bin/python tests/test_analysis.py
-   .venv/bin/python tests/test_privacy.py
+   .venv/bin/python tests/test_privacy.py    # takes a few minutes
    ```
 
    Lines such as `Tool 'run_query' failed: ... Policy` are expected: the tests check that forbidden queries are refused.
@@ -115,6 +115,7 @@ up on GitHub, and point `WAYANG_MCP_CATALOG` to it. Each column has an `access` 
 
 Set `subject` to the column that identifies a person. Groups with fewer than `min_group_size` different people are
 left out. Without `subject`, every row counts as a different person, which is unsafe if people appear in several rows.
+If a joined dataset has a `subject` too, a group needs that many different people from each of them.
 
 ## What the model can ask
 
@@ -136,7 +137,8 @@ With `"privacy": "noise"` (below), several joins, buckets, trends and clusters a
 `"privacy"` in the `policy` part of the catalog (or the first question on the settings page) chooses the mode:
 
 - **`"threshold"`** (default): answers are exact and small groups are left out. Someone can still compare answers: the
-  total salary of everybody minus the total of each department shown is the exact total of a hidden department.
+  total salary of everybody minus the total of each department shown is the exact total of a hidden department. Exact
+  counts work the same way: everybody minus everybody outside Nuuk tells whether one person lives in Nuuk.
 - **`"noise"`**: every answer about people gets random noise, and there is a limit on how much can be asked. This is
   *differential privacy*: adding or removing one person changes the chance of any answer only a little.
   Try it with `demo/catalog-noise.json`.
@@ -179,7 +181,10 @@ answer if they changed. Check the settings and restart it after changing columns
 
 **What it does not cover.**
 
-- How long an answer takes, and whether a query fails or times out, can still say a little about the data.
+- **Time.** How long an answer takes, and whether it fails or runs out of time, depends on the data and is outside the
+  guarantee. In principle it can answer a yes/no question about one person. The known ways to do that are closed:
+  long filters are refused, every filter is tested on every row, noisy replies wait for a whole number of half seconds,
+  and failing looks the same as being too slow. That makes it harder, not impossible.
 - An AI app that can read or write files can read the data and the budget file itself. Keep both out of its reach.
 - A copy of a data file has its own budget, and so does the same file in a catalog in another folder. Changing the data
   does not give a new budget.
@@ -226,7 +231,7 @@ datasets. Every reset weakens the guarantee: old and new answers together reveal
 - The rules only cover this server. An AI app that can read files itself, such as Claude Code, can open the CSV files
   directly, so keep private data where the app cannot reach it.
 - Results do go to the model, so do not mark a column `public` if its values are secret.
-- CSV files only (UTF-8, separated by commas), at most three joins per query, no line breaks inside cells, and no database sources yet.
+- CSV files only (UTF-8, separated by commas), at most three joins per query, no line breaks inside cells (lines with more or fewer cells than the first line are left out; the log says how many), and no database sources yet.
 - `find_groups` never says that a small group was left out, but getting fewer groups than asked for can be a hint.
 - One query runs at a time.
 - Catalog errors stop the server at start-up; look in the AI app's MCP log.

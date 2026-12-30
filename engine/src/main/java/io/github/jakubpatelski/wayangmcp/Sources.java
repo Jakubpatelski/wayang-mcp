@@ -7,9 +7,11 @@ package io.github.jakubpatelski.wayangmcp;
 
 import org.apache.wayang.basic.data.Record;
 import org.apache.wayang.basic.operators.FilterOperator;
+import org.apache.wayang.basic.operators.FlatMapOperator;
 import org.apache.wayang.basic.operators.MapOperator;
 import org.apache.wayang.basic.operators.TextFileSource;
 import org.apache.wayang.core.plan.wayangplan.Operator;
+import org.apache.wayang.core.plan.wayangplan.UnaryToUnaryOperator;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -20,6 +22,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.SortedSet;
@@ -106,7 +109,7 @@ final class Sources {
     }
 
     /** The operators that read a dataset. Only the needed columns leave a database or a Parquet file. */
-    static MapOperator<?, Record> read(Catalog.Dataset d, SortedSet<Integer> needed) {
+    static UnaryToUnaryOperator<?, Record> read(Catalog.Dataset d, SortedSet<Integer> needed) {
         if (d.kind == Kind.CSV) return readCsv(d);
 
         int width = d.fields.size();
@@ -127,15 +130,18 @@ final class Sources {
         return toText;
     }
 
-    private static MapOperator<String, Record> readCsv(Catalog.Dataset d) {
+    private static FlatMapOperator<String, Record> readCsv(Catalog.Dataset d) {
         String header = d.headerLine;
         TextFileSource source = new TextFileSource(d.url);
         FilterOperator<String> dataLines = new FilterOperator<>(
                 line -> !line.isEmpty() && !Csv.stripBom(line).equals(header), String.class);
-        MapOperator<String, Record> split = new MapOperator<>(line -> {
-            Object[] cells = Csv.split(line).toArray();
+        int width = d.fields.size();
+        FlatMapOperator<String, Record> split = new FlatMapOperator<>(line -> {
+            List<String> row = Csv.row(line, width);
+            if (row == null) return List.of();
+            Object[] cells = row.toArray();
             for (int i = 0; i < cells.length; i++) cells[i] = clean((String) cells[i]);
-            return new Record(cells);
+            return List.of(new Record(cells));
         }, String.class, Record.class);
         source.connectTo(0, dataLines, 0);
         dataLines.connectTo(0, split, 0);

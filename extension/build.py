@@ -1,10 +1,12 @@
-"""Pack the desktop extension: python extension/build.py (build the engine first).
+"""Pack the desktop extension: python extension/build.py [--spark] (build the engine first).
 
-Only the libraries in jars.txt go in: the ones the engine loads when it runs on Java Streams. Leaving out Spark makes
-the download about 30 MB instead of 380 MB. If a new feature needs another library, add it to that list.
+Without --spark, only the libraries in jars.txt go in: the ones the engine loads when it runs on Java Streams. If a new
+feature needs another library, add it to that list. With --spark, everything except Flink goes in, so that Wayang can
+choose between Java Streams and Spark. That makes the download about 370 MB instead of 30 MB.
 """
 import json
 import re
+import sys
 import zipfile
 from pathlib import Path
 
@@ -14,16 +16,23 @@ LIB = ROOT / "engine/target/lib"
 
 jars = list((ROOT / "engine/target").glob("wayang-mcp-engine-*.jar"))
 assert len(jars) == 1, "Build the engine first: ./mvnw -f engine/pom.xml clean package"
-for name in (HERE / "jars.txt").read_text().split():
+SPARK = "--spark" in sys.argv[1:]
+if SPARK:
+    jars += sorted(j for j in LIB.glob("*.jar") if "flink" not in j.name)
+for name in [] if SPARK else (HERE / "jars.txt").read_text().split():
     match = [j for j in LIB.glob("*.jar") if re.fullmatch(re.escape(name) + r"-\d[\d.]*\.jar", j.name)]
     assert len(match) == 1, f"{name}: expected one library, found {match}"
     jars += match
 
-version = json.loads((HERE / "manifest.json").read_text(encoding="utf-8"))["version"]
-target = ROOT / "dist" / f"wayang-data-{version}.mcpb"
+manifest = json.loads((HERE / "manifest.json").read_text(encoding="utf-8"))
+if SPARK:
+    manifest["display_name"] = "Ask Your Data + Spark (unofficial, uses Apache Wayang)"
+    manifest["server"]["mcp_config"]["env"]["WAYANG_MCP_PLATFORMS"] = "java,spark"
+target = ROOT / "dist" / f"wayang-data-{'spark-' if SPARK else ''}{manifest['version']}.mcpb"
 target.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
-    for name in ("manifest.json", "icon.png", "pyproject.toml", "uv.lock"):
+    z.writestr("manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False))
+    for name in ("icon.png", "pyproject.toml", "uv.lock"):
         z.write(HERE / name, name)
     for name in ("server.py", "settings_page.py", "settings_page.html"):
         z.write(ROOT / "server" / name, f"server/{name}")

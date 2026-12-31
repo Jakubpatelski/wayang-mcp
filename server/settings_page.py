@@ -285,7 +285,10 @@ class SettingsPage:
         policy = {**EMPTY["policy"], **old.get("policy", {}), "min_group_size": size}
         if privacy != policy.get("privacy", "threshold"):
             policy["privacy"] = privacy
-        return {**old, "policy": policy, "platforms": old.get("platforms") or EMPTY["platforms"], "datasets": datasets}
+        platforms = old.get("platforms") or EMPTY["platforms"]
+        if platforms == EMPTY["platforms"]:  # the extension with Spark offers more than this default
+            platforms = os.environ.get("WAYANG_MCP_PLATFORMS", "java").split(",")
+        return {**old, "policy": policy, "platforms": platforms, "datasets": datasets}
 
     def _write(self, text: str) -> None:
         temporary = self.catalog.with_suffix(".tmp")

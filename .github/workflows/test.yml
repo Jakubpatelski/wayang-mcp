@@ -42,6 +42,12 @@ jobs:
       - name: Test the extension
         if: runner.os != 'Windows'  # the test uses Unix tools
         run: python tests/test_extension.py dist/*.mcpb
+      - name: Build and test the extension with Spark
+        if: runner.os == 'Linux'
+        run: |
+          python extension/build.py --spark
+          python tests/test_extension.py dist/wayang-data-spark-*.mcpb
+          python tests/test_spark_extension.py dist/wayang-data-spark-*.mcpb
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux'
-        with: { name: extension, path: dist/*.mcpb }
+        with: { name: extension, path: "dist/wayang-data-[0-9]*.mcpb" }

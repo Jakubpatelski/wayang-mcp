@@ -54,6 +54,12 @@ public class Engine {
         conf.setProperty("wayang.flink.mode.run", "local");
         conf.setProperty("wayang.flink.parallelism", String.valueOf(Runtime.getRuntime().availableProcessors()));
         this.wayang = new WayangContext(conf);
+        if (catalog.platforms.contains("java") && catalog.platforms.contains("spark")
+                && catalog.datasets.values().stream().anyMatch(Engine::sparkCannotOpen)) {
+            System.err.println("Spark cannot open CSV files if the path has a space or a letter such as å; "
+                    + "continuing without Spark.");
+            catalog.platforms.remove("spark");
+        }
         for (String platform : new ArrayList<>(catalog.platforms)) {
             switch (platform) {
                 case "java": this.wayang.register(Java.basicPlugin()); break;
@@ -89,6 +95,11 @@ public class Engine {
             // alone: next to the other platforms it is not needed, and it made choosing a plan several times slower.
             this.wayang.register(Java.channelConversionPlugin());
         }
+    }
+
+    /** Wayang 1.2.0 gives Spark the encoded address, such as My%20Files, and Spark then looks for that name. */
+    private static boolean sparkCannotOpen(Catalog.Dataset d) {
+        return d.kind == Sources.Kind.CSV && d.url.chars().anyMatch(c -> c == '%' || c > 127);
     }
 
     public static void main(String[] args) throws Exception {

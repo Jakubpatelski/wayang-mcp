@@ -12,14 +12,19 @@ AI app  <-- MCP -->  server/server.py  <-- JSON lines -->  engine (Java, Wayang)
 
 ## Install in Claude Desktop
 
-1. Download `wayang-data-….mcpb` from the [releases page](https://github.com/Jakubpatelski/wayang-mcp/releases).
+1. Download one of these from the [releases page](https://github.com/Jakubpatelski/wayang-mcp/releases):
+   - `wayang-data-….mcpb` (about 30 MB) runs queries on Java Streams. This is enough for most data on a laptop.
+   - `wayang-data-spark-….mcpb` (about 370 MB) also contains Spark, and Wayang chooses between the two for every query.
 2. Open it with Claude Desktop, click **Install** and choose a folder for your CSV files.
 3. Ask Claude: *"Open the Ask Your Data settings."* A page opens in your browser. Tick the files you want to use and choose what
    the AI may do with each column. Everything starts hidden.
 4. Ask a question about your data.
 
-You do not need Java, Python or a terminal. The first start downloads them (about 60 MB). This version runs queries on
-Java Streams only; for Spark, set the project up from source.
+You do not need Java, Python or a terminal. The first start downloads them (about 60 MB).
+
+The two files replace each other and use the same settings. After changing from the small one to the one with Spark, open
+the settings page and save once; that switches Spark on. Spark is left out if the path of a data file contains a space or
+a letter such as `å`, because Wayang 1.2.0 cannot open such files with Spark.
 
 ## Set up from source
 
@@ -60,8 +65,10 @@ You need Java 17, Python 3.11+ and Git. These commands are for macOS and Linux.
 5. Optional: pack the desktop extension, and test it (needs [uv](https://docs.astral.sh/uv/)):
 
    ```bash
-   .venv/bin/python extension/build.py
-   .venv/bin/python tests/test_extension.py dist/*.mcpb
+   .venv/bin/python extension/build.py           # small, Java Streams only
+   .venv/bin/python extension/build.py --spark   # with Spark
+   .venv/bin/python tests/test_extension.py dist/wayang-data-0.3.1.mcpb
+   .venv/bin/python tests/test_spark_extension.py dist/wayang-data-spark-0.3.1.mcpb
    ```
 
 ## Connect an AI app to the source version
@@ -293,7 +300,7 @@ datasets. Every reset weakens the guarantee: old and new answers together reveal
 - At most three joins per query, and only one PostgreSQL database per query.
 - CSV files must be UTF-8, separated by commas, without line breaks inside cells. Lines with more or fewer cells than the
   first line are left out; the log says how many. Spark cannot open a CSV file if its path contains a space or a letter
-  such as `å`.
+  such as `å`; if Java Streams is allowed too, Spark is then left out.
 - Parquet column names may only have letters, digits and `_`. Nanosecond timestamps and time-of-day columns are refused;
   in pandas, use `coerce_timestamps="us"`.
 - PostgreSQL arrays, JSON, `time` and domain types can only be hidden. On Java Streams, the columns a query needs are
